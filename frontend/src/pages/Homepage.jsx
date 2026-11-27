@@ -7,6 +7,8 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Flame,
   Gift,
@@ -27,6 +29,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { apiRequest } from "../api";
 import { authEvents, getStoredAuth } from "../authStorage";
 import { getFeedbackClientKey } from "../lib/feedbackClient";
+import HomepageWebinfo from "../components/Homepage_webinfo";
 
 const CHAPTER_WEIGHTAGE_COLORS = [
   "#10b981",
@@ -55,6 +58,16 @@ const formatTimeUntilTomorrow = () => {
   const minutes = Math.floor((remainingSeconds % 3600) / 60);
   const seconds = remainingSeconds % 60;
   return `${hours}h ${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s left`;
+};
+
+const scheduleHomepageIdle = (callback) => {
+  if (typeof window.requestIdleCallback === "function") {
+    const idleId = window.requestIdleCallback(callback, { timeout: 700 });
+    return () => window.cancelIdleCallback(idleId);
+  }
+
+  const timeoutId = window.setTimeout(callback, 120);
+  return () => window.clearTimeout(timeoutId);
 };
 
 // The countdown changes every second; isolate it so the whole homepage does
@@ -285,28 +298,6 @@ const ChapterWeightageInline = ({
 const normalizeTopFiveRows = (rows = []) =>
   Array.isArray(rows) ? rows.slice(0, 5) : [];
 
-const formatFeedbackSourceLabel = (item = {}) => {
-  if (item.sourceType === "topic") {
-    return item.sourceLabel
-      ? `Chapter: ${item.sourceLabel}`
-      : "Chapter feedback";
-  }
-
-  if (item.sourceLabel) {
-    return item.sourceLabel;
-  }
-
-  if (item.sourceType === "test") {
-    return "Test feedback";
-  }
-
-  if (item.sourceType === "objective") {
-    return "Practice feedback";
-  }
-
-  return "General feedback";
-};
-
 // --- Animation Variants ---
 const fadeUp = {
   hidden: { opacity: 0, y: 15 },
@@ -497,6 +488,9 @@ const Homepage = () => {
   const [chapters, setChapters] = useState([]);
   const [dailyStreakData, setDailyStreakData] = useState(null);
   const [featuredFeedback, setFeaturedFeedback] = useState([]);
+  const [selectedFeedback, setSelectedFeedback] = useState(null);
+  const [feedbackSlideIndex, setFeedbackSlideIndex] = useState(0);
+  const [feedbackPerView, setFeedbackPerView] = useState(1);
   const [feedbackForm, setFeedbackForm] = useState({
     name: "",
     email: "",
@@ -520,6 +514,58 @@ const Homepage = () => {
     },
   ]);
   const [isAiTeacherSending, setIsAiTeacherSending] = useState(false);
+
+  useEffect(() => {
+    const updateFeedbackPerView = () => {
+      const nextPerView = window.innerWidth >= 1024
+        ? 3
+        : window.innerWidth >= 640
+          ? 2
+          : 1;
+      setFeedbackPerView((current) =>
+        current === nextPerView ? current : nextPerView,
+      );
+    };
+
+    updateFeedbackPerView();
+    window.addEventListener("resize", updateFeedbackPerView);
+    return () => window.removeEventListener("resize", updateFeedbackPerView);
+  }, []);
+
+  const feedbackSlides = useMemo(() => {
+    const slides = [];
+    for (let index = 0; index < featuredFeedback.length; index += feedbackPerView) {
+      slides.push(featuredFeedback.slice(index, index + feedbackPerView));
+    }
+    return slides;
+  }, [featuredFeedback, feedbackPerView]);
+
+  useEffect(() => {
+    setFeedbackSlideIndex((current) =>
+      feedbackSlides.length ? Math.min(current, feedbackSlides.length - 1) : 0,
+    );
+  }, [feedbackSlides.length]);
+
+  useEffect(() => {
+    if (reduceMotion || feedbackSlides.length < 2) return undefined;
+
+    const timer = window.setInterval(() => {
+      setFeedbackSlideIndex((current) =>
+        (current + 1) % feedbackSlides.length,
+      );
+    }, 2500);
+
+    return () => window.clearInterval(timer);
+  }, [feedbackSlides.length, reduceMotion]);
+
+  const moveFeedbackSlide = (direction) => {
+    if (feedbackSlides.length < 2) return;
+    setFeedbackSlideIndex((current) =>
+      (current + direction + feedbackSlides.length) % feedbackSlides.length,
+    );
+  };
+  const activeFeedbackSlide =
+    feedbackSlides[feedbackSlideIndex] || feedbackSlides[0] || [];
   const canViewClassLeaderboard = Boolean(auth?.user?.classId);
   const studentClassId = auth?.user?.classId?._id || auth?.user?.classId || "";
 
@@ -582,14 +628,12 @@ const Homepage = () => {
       "innovative-science-progress-updated",
       refreshProgress,
     );
-    window.addEventListener("focus", refreshProgress);
 
     return () => {
       window.removeEventListener(
         "innovative-science-progress-updated",
         refreshProgress,
       );
-      window.removeEventListener("focus", refreshProgress);
     };
   }, []);
 
@@ -629,7 +673,7 @@ const Homepage = () => {
       try {
         const [classesData, feedbackData] = await Promise.all([
           apiRequest("/api/classes", { revalidate: true }).catch(() => null),
-          apiRequest("/api/feedback/featured?limit=3", {
+          apiRequest("/api/feedback/featured?limit=9", {
             revalidate: true,
           }).catch(() => ({ feedback: [] })),
         ]);
@@ -648,14 +692,14 @@ const Homepage = () => {
       }
     };
 
-    loadChapterData().catch(() => {});
-
-    // Start independent below-the-fold requests during the initial mount so
-    // scrolling never becomes the trigger for fetching their content.
-    loadBackgroundData();
+    const cancelIdleLoad = scheduleHomepageIdle(() => {
+      loadChapterData().catch(() => {});
+      loadBackgroundData();
+    });
 
     return () => {
       cancelled = true;
+      cancelIdleLoad();
     };
   }, [auth?.token]);
 
@@ -678,10 +722,11 @@ const Homepage = () => {
       }
     };
 
-    loadDailyStreak();
+    const cancelIdleLoad = scheduleHomepageIdle(loadDailyStreak);
 
     return () => {
       cancelled = true;
+      cancelIdleLoad();
     };
   }, [auth?.token, refreshTick]);
 
@@ -1437,20 +1482,48 @@ const Homepage = () => {
 
             <div className="min-w-0">
               {featuredFeedback.length ? (
-                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {featuredFeedback.map((item) => (
+                <div className="relative mt-4 overflow-hidden rounded-[1.25rem]">
+                  <AnimatePresence initial={false} mode="wait">
+                    <motion.div
+                      key={feedbackSlideIndex}
+                      drag="x"
+                      dragConstraints={{ left: 0, right: 0 }}
+                      dragElastic={0.14}
+                      onDragEnd={(_, info) => {
+                        if (info.offset.x < -45 || info.velocity.x < -450) moveFeedbackSlide(1);
+                        else if (info.offset.x > 45 || info.velocity.x > 450) moveFeedbackSlide(-1);
+                      }}
+                      initial={{ opacity: 0, x: 28 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -28 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.26, ease: "easeOut" }}
+                      className="grid touch-pan-y gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      aria-live="polite"
+                    >
+                  {activeFeedbackSlide.map((item) => (
                     <article
                       key={item.id}
-                      className="flex h-full flex-col rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-slate-50/60 p-4 shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-amber-200 hover:shadow-md sm:p-5"
+                      className="flex h-[230px] min-w-0 flex-col overflow-hidden rounded-[1.25rem] border border-teal-100 bg-white p-4 shadow-[0_12px_30px_-22px_rgba(15,118,110,.55)] transition-shadow hover:shadow-[0_18px_36px_-22px_rgba(15,118,110,.5)] sm:h-[245px] sm:p-5"
                     >
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-teal-50 to-cyan-50 text-xs font-black text-teal-700 ring-1 ring-teal-100">
+                          {getInitials(item.name)}
+                        </div>
+                        <p className="truncate text-sm font-black text-slate-900">
+                          {item.name || "Student"}
+                        </p>
+                        {item.status === "approved" && (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-teal-500" aria-label="Verified feedback" />
+                        )}
+                      </div>
                       <div
-                        className="flex items-center gap-0.5"
+                        className="mt-3 flex items-center gap-0.5"
                         aria-label={`${item.rating} out of 5 stars`}
                       >
                         {Array.from({ length: 5 }).map((_, index) => (
                           <Star
                             key={`${item.id}-star-${index}`}
-                            className={`h-3.5 w-3.5 ${
+                            className={`h-4 w-4 ${
                               index < item.rating
                                 ? "fill-amber-400 text-amber-400"
                                 : "text-slate-200"
@@ -1458,27 +1531,37 @@ const Homepage = () => {
                           />
                         ))}
                       </div>
-                      <p className="mt-3 flex-1 whitespace-pre-wrap break-words text-sm leading-[1.9] text-black">
+                      <p className="mt-4 line-clamp-3 flex-1 overflow-hidden whitespace-pre-wrap break-words text-sm font-medium leading-7 text-slate-700 sm:line-clamp-4">
                         {item.message ||
                           "Shared a rating for their learning experience."}
                       </p>
-                      <div className="mt-4 flex items-center gap-2.5 border-t border-slate-100 pt-3">
-                        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-cyan-50 to-emerald-50 text-xs font-black text-cyan-700">
-                          {getInitials(item.name)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs font-bold leading-5 text-slate-900">
-                            {item.name || "Student"}
-                          </p>
-                          <p className="truncate text-[11px] text-slate-500">
-                            {[item.className, formatFeedbackSourceLabel(item)]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </p>
-                        </div>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFeedback(item)}
+                        className="mt-1 self-start text-xs font-black text-teal-700 underline decoration-teal-200 underline-offset-2 transition hover:text-teal-900"
+                      >
+                        Read more
+                      </button>
                     </article>
                   ))}
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {feedbackSlides.length > 1 && (
+                    <div className="mt-4 flex items-center justify-center gap-2">
+                      <button type="button" onClick={() => moveFeedbackSlide(-1)} className="grid h-8 w-8 place-items-center rounded-full border border-teal-100 bg-white text-teal-700 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400" aria-label="Previous feedback">
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <div className="flex items-center gap-1.5" aria-label="Feedback slides">
+                        {feedbackSlides.map((_, index) => (
+                          <button key={index} type="button" onClick={() => setFeedbackSlideIndex(index)} className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${index === feedbackSlideIndex ? "w-6 bg-teal-500" : "w-1.5 bg-teal-100 hover:bg-teal-300"}`} aria-label={`Go to feedback slide ${index + 1}`} aria-current={index === feedbackSlideIndex ? "true" : undefined} />
+                        ))}
+                      </div>
+                      <button type="button" onClick={() => moveFeedbackSlide(1)} className="grid h-8 w-8 place-items-center rounded-full border border-teal-100 bg-white text-teal-700 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400" aria-label="Next feedback">
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="mt-4 flex min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-gradient-to-b from-slate-50 to-white p-6 text-center">
@@ -1495,6 +1578,59 @@ const Homepage = () => {
             </div>
           </div>
         </motion.div>
+
+        <HomepageWebinfo />
+
+        <AnimatePresence>
+          {selectedFeedback && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[135] flex items-center justify-center bg-slate-950/45 p-4"
+              onClick={() => setSelectedFeedback(null)}
+              role="presentation"
+            >
+              <motion.article
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                onClick={(event) => event.stopPropagation()}
+                className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-[1.5rem] border border-teal-100 bg-white p-5 shadow-2xl sm:p-7"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Student feedback"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-0.5" aria-label={`${selectedFeedback.rating} out of 5 stars`}>
+                      {Array.from({ length: 5 }).map((_, index) => (
+                        <Star
+                          key={`selected-feedback-star-${index}`}
+                          className={`h-4 w-4 ${index < selectedFeedback.rating ? "fill-amber-400 text-amber-400" : "text-slate-200"}`}
+                        />
+                      ))}
+                    </div>
+                    <h3 className="mt-3 text-lg font-black text-slate-900">
+                      {selectedFeedback.name || "Student"}
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFeedback(null)}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
+                    aria-label="Close feedback"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <p className="mt-5 whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+                  {selectedFeedback.message || "Shared a rating for their learning experience."}
+                </p>
+              </motion.article>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {isFeedbackOpen && (

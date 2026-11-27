@@ -159,13 +159,6 @@ body {
 .battle-bottom-nav button.is-active { color: #fff; background: linear-gradient(135deg, #ff8a00, #ff5500); box-shadow: 0 .35rem .8rem rgba(234, 88, 12, .24); }
 .battle-bottom-nav .battle-home-button { position: relative; z-index: 2; flex: 0 0 3.75rem; width: 3.75rem; height: 3.75rem; margin: -1.35rem .15rem 0; border: 3px solid #fff; border-radius: 999px; color: #fff; background: linear-gradient(135deg, #0891b2, #10b981); box-shadow: 0 .55rem 1.2rem rgba(8, 145, 178, .32); }
 .battle-bottom-nav .battle-home-button:hover { color: #fff; background: linear-gradient(135deg, #0e7490, #059669); transform: translateY(-3px) scale(1.04); }
-.home-bottom-nav { position: fixed; bottom: calc(1rem + env(safe-area-inset-bottom)); left: 50%; z-index: 75; display: grid; grid-template-columns: 1fr 1.25fr 1fr; align-items: end; width: min(92vw, 25rem); padding: .45rem .6rem .4rem; border: 1px solid rgba(125, 211, 252, .55); border-radius: 1.45rem; background: rgba(255, 255, 255, .94); box-shadow: 0 1rem 2.5rem rgba(8, 145, 178, .16); backdrop-filter: blur(18px); transform: translateX(-50%); }
-.home-bottom-nav button { display: grid; justify-items: center; gap: .18rem; min-height: 2.9rem; border: 0; color: #64748b; background: transparent; font-size: .62rem; font-weight: 900; cursor: pointer; transition: color .2s ease, transform .2s ease; }
-.home-bottom-nav button:hover { color: #0891b2; transform: translateY(-2px); }
-.home-bottom-nav-icon { position: relative; display: grid; width: 2.35rem; height: 2.35rem; place-items: center; border: 1px solid #bae6fd; border-radius: .85rem; color: #0891b2; background: #ecfeff; transition: transform .25s ease, box-shadow .25s ease; }
-.home-bottom-nav button:hover .home-bottom-nav-icon { transform: rotate(-5deg) scale(1.08); box-shadow: 0 .35rem .8rem rgba(8, 145, 178, .18); }
-.home-bottom-nav-streak { color: #ea580c; border-color: #fed7aa; background: #fff7ed; }
-.home-bottom-nav-notification b { position: absolute; top: -.38rem; right: -.42rem; display: grid; min-width: 1.15rem; height: 1.15rem; place-items: center; padding: 0 .2rem; border: 2px solid white; border-radius: 999px; color: white; background: #ef4444; font-size: .52rem; line-height: 1; }
 
 .notification-day-divider { display: flex; align-items: center; gap: .75rem; color: #000; font-size: .72rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
 .notification-day-divider::before, .notification-day-divider::after { content: ''; height: 1px; flex: 1; background: linear-gradient(90deg, transparent, #000); }
@@ -182,13 +175,6 @@ body {
 .notification-card:active { transform: scale(.995); }
 @keyframes notification-card-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .notification-card { animation: none; } .notification-card:hover, .notification-card:active { transform: none; } }
-.home-bottom-nav-battle { position: relative; z-index: 2; margin-top: -1.35rem; }
-.home-bottom-nav-battle .home-bottom-nav-icon { width: 3.8rem; height: 3.8rem; border: 3px solid white; border-radius: 999px; color: white; background: linear-gradient(135deg, #ff3d00, #ff8a00 45%, #ff3d81 100%); background-size: 220% 220%; box-shadow: 0 .65rem 1.35rem rgba(255, 92, 0, .38), 0 0 1.4rem rgba(255, 61, 0, .22); animation: cosmic-battle-fire 3.2s ease-in-out infinite; }
-.home-bottom-nav-battle .home-bottom-nav-icon::before { position: absolute; inset: -.45rem; z-index: -1; border-radius: inherit; content: ''; background: conic-gradient(from 0deg, rgba(255, 61, 0, .05), rgba(255, 138, 0, .5), rgba(255, 61, 129, .12), rgba(255, 61, 0, .05)); filter: blur(.55rem); opacity: .85; animation: cosmic-battle-orbit 4s linear infinite; }
-.home-bottom-nav-battle:hover .home-bottom-nav-icon { color: white; transform: translateY(-3px) scale(1.07); box-shadow: 0 .8rem 1.6rem rgba(255, 92, 0, .48), 0 0 1.8rem rgba(255, 138, 0, .38); }
-@keyframes cosmic-battle-fire { 0%, 100% { background-position: 0% 50%; transform: translateY(0) scale(1); } 50% { background-position: 100% 50%; transform: translateY(-2px) scale(1.035); } }
-@keyframes cosmic-battle-orbit { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .home-bottom-nav-battle .home-bottom-nav-icon, .home-bottom-nav-battle .home-bottom-nav-icon::before { animation: none; } }
 .daily-rewards-floating { position: fixed; right: 1rem; bottom: calc(.75rem + env(safe-area-inset-bottom)); z-index: 220; }
 .daily-rewards-floating > button { position: relative; z-index: 1; }
 @media (min-width: 640px) { .daily-rewards-floating { right: 1.5rem; bottom: 1.5rem; } }
@@ -337,7 +323,6 @@ body {
 [role="dialog"][aria-label="Streak milestone image"] > div > button { top: .75rem !important; right: .75rem !important; z-index: 10; display: grid; width: 2rem; height: 2rem; place-items: center; border: 0; border-radius: 999px; color: #fff; background: #dc2626; font-size: 1.25rem; line-height: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 .35rem .8rem rgba(127,29,29,.4); }
 [role="dialog"][aria-label="Streak milestone image"] > div > button:hover { background: #b91c1c; }
 body { padding-bottom: 0; }
-@media (max-width: 480px) { .home-bottom-nav { bottom: calc(.7rem + env(safe-area-inset-bottom)); } }
 .battle-history-shell { width: 100%; max-width: 46rem; margin: 0 auto; padding: 1rem 0 3rem; }
 .battle-history-card { position: relative; overflow: hidden; margin-top: .75rem; padding: 1rem; border: 1px solid #fed7aa; border-radius: 1.5rem; background: linear-gradient(145deg, #fff, #fff7ed); box-shadow: 0 1rem 2.5rem rgba(234, 88, 12, .1); }
 .battle-history-heading { display: flex; align-items: center; gap: .7rem; }
@@ -516,8 +501,9 @@ body { padding-bottom: 0; }
 
 /* Keep the main navbar glass effect available on mobile as well. */
 .navbar-shell {
-  -webkit-backdrop-filter: blur(28px) saturate(1.25) !important;
-  backdrop-filter: blur(28px) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.08) !important;
+  backdrop-filter: blur(18px) saturate(1.08) !important;
+  background-color: rgba(5, 10, 20, .98) !important;
 }
 
 .mobile-battle-pill {
@@ -655,8 +641,9 @@ body { padding-bottom: 0; }
   }
 
   .navbar-shell {
-    -webkit-backdrop-filter: blur(28px) saturate(1.25) !important;
-    backdrop-filter: blur(28px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.08) !important;
+    backdrop-filter: blur(18px) saturate(1.08) !important;
+    background-color: rgba(5, 10, 20, .98) !important;
   }
 
   .mobile-static-decoration {
@@ -848,7 +835,7 @@ body { padding-bottom: 0; }
 
 
 /* ========================================
-   INNOVATIVE SCIENCE 2 - ABOUT PAGE
+   INNOVATIVE SCIENCE - ABOUT PAGE
 ======================================== */
 
 .about-page {
@@ -973,14 +960,12 @@ html {
 @keyframes daily-rewards-panel-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes daily-reward-today-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .14); } 50% { box-shadow: 0 0 0 4px rgba(16, 185, 129, .08); } }
 @media (prefers-reduced-motion: reduce) { .daily-rewards-panel, .daily-reward-available { animation: none; } }
-.home-bottom-nav,
 .daily-streak-bottom-nav,
 .battle-bottom-nav {
   transition: transform .35s cubic-bezier(.22, .75, .24, 1);
   will-change: transform;
 }
 
-.home-bottom-nav.is-scroll-hidden,
 .daily-streak-bottom-nav.is-scroll-hidden,
 .battle-bottom-nav.is-scroll-hidden {
   transform: translate(-50%, calc(100% + 1rem + env(safe-area-inset-bottom)));
@@ -988,7 +973,6 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-bottom-nav,
   .daily-streak-bottom-nav,
   .battle-bottom-nav {
     transition: none;

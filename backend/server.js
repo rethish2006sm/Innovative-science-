@@ -1615,7 +1615,7 @@ const getScheduledReminderCandidates = (name, facts) => {
   const uniqueContent = [...new Set(content)]
   const templates = [
     (item) => `Hey ${name}, visit the website and check out ${item}.`,
-    (item) => `Hey ${name}, ${item} is waiting for you. Open Innovative Science 2 when you have a moment.`,
+    (item) => `Hey ${name}, ${item} is waiting for you. Open Innovative Abhyas when you have a moment.`,
     (item) => `Quick science reminder, ${name}: explore ${item} today.`,
     (item) => `Hey ${name}, take a small study break and practise ${item}.`,
     (item) => `${name}, your next science win could be in ${item}. Visit the website and try it.`,
@@ -1699,7 +1699,7 @@ const runScheduledPushSlot = async () => {
     }
     await sendVerifiedPushToUsers({
       recipients,
-      title: 'Innovative Science 2',
+      title: 'Innovative Abhyas',
       source,
       messageForUser: (recipient) => {
         const name = recipient.name || 'Student'
@@ -3771,7 +3771,7 @@ const generateProgressSuggestion = async ({
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Science 2',
+        'X-Title': 'Innovative Abhyas',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -5353,7 +5353,7 @@ app.post('/api/auth/firebase', async (req, res) => {
     if (createdNewUser) {
       sendVerifiedPushToUsers({
         recipients: [user],
-        title: 'Welcome to Innovative Science 2 🎉',
+        title: 'Welcome to Innovative Abhyas 🎉',
         source: `welcome-user-${user._id}`,
         messageForUser: (recipient) => `Welcome ${recipient.name || 'Student'}! Tumhari science journey start ho gayi—chalo Brain Cells collect karte hain 😄`,
       }).catch((error) => console.warn(`Welcome push failed: ${error.message}`))
@@ -5466,7 +5466,7 @@ app.post('/api/auth/signup', async (req, res) => {
     await user.save()
     sendVerifiedPushToUsers({
       recipients: [user],
-      title: 'Welcome to Innovative Science 2 🎉',
+      title: 'Welcome to Innovative Abhyas 🎉',
       source: `welcome-user-${user._id}`,
       messageForUser: (recipient) => `Welcome ${recipient.name || 'Student'}! Tumhari science journey start ho gayi—chalo Brain Cells collect karte hain 😄`,
     }).catch((error) => console.warn(`Welcome push failed: ${error.message}`))
@@ -7191,7 +7191,7 @@ app.post('/api/objective-types/:id/questions/ai-draft', authRequired, adminRequi
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Science 2',
+        'X-Title': 'Innovative Abhyas',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -9611,7 +9611,7 @@ app.post('/api/admin/messages', authRequired, adminRequired, async (req, res) =>
     await Notification.insertMany(recipients.map((recipient) => ({
       recipient: recipient._id,
       type: 'ADMIN_POPUP_MESSAGE',
-      title: normalizedSubject || 'New message from Innovative Science 2',
+      title: normalizedSubject || 'New message from Innovative Abhyas',
       message: normalizedBody,
       bodyHtml: normalizedBodyHtml,
       link: '/notifications',
@@ -9619,7 +9619,7 @@ app.post('/api/admin/messages', authRequired, adminRequired, async (req, res) =>
     })))
 
     const push = await sendWebPushToUsers(recipients.map((item) => item._id), {
-      title: normalizedSubject || 'New message from Innovative Science 2',
+      title: normalizedSubject || 'New message from Innovative Abhyas',
       body: normalizedBody,
       url: '/',
       tag: `admin-message-${messageDoc._id}`,
@@ -10050,7 +10050,7 @@ app.post('/api/ai/tutor', authRequired, async (req, res) => {
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Science 2',
+        'X-Title': 'Innovative Abhyas',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -10060,7 +10060,7 @@ app.post('/api/ai/tutor', authRequired, async (req, res) => {
           {
             role: 'system',
             content: [
-              'You are AI Teacher for Innovative Science 2.',
+              'You are AI Teacher for Innovative Abhyas.',
               'Write in very simple English.',
               'Keep the answer short, clear, and easy to read.',
               'Use 3 to 6 short lines maximum.',

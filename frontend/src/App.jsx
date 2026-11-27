@@ -6,8 +6,8 @@ import Navbar from './components/Navbar'
 import StudentMessagePopup from './components/StudentMessagePopup'
 import DailyRewardsPopup from './components/DailyRewardsPopup'
 import LoadingState from './components/LoadingState'
-import HomeBottomNav from './components/HomeBottomNav'
 import SiteNoticeBanner from './components/SiteNoticeBanner'
+import Quickresponse from './components/Quickresponse'
 const Aboutpage = lazy(() => import('./pages/Aboutpage'))
 const ChapterWeightage = lazy(() => import('./pages/Chapter_weightage'))
 const Chapters = lazy(() => import('./pages/Chapters'))
@@ -30,7 +30,10 @@ const BattleRoomPage = lazy(() => import('./pages/BattleRoomPage'))
 const Improvementpage = lazy(() => import('./pages/Improvementpage'))
 const Identifysymbol = lazy(() => import('./pages/Identifysymbol'))
 const Homepage = lazy(() => import('./pages/Homepage'))
-const WelcomeAnimationPage = lazy(() => import('./pages/WelcomeAnimationPage'))
+// Start loading the welcome animation bundle immediately so its code and
+// imported assets are cached before the welcome screen is rendered.
+const welcomeAnimationPreload = import('./pages/WelcomeAnimationPage')
+const WelcomeAnimationPage = lazy(() => welcomeAnimationPreload)
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'))
 const DailyStreakPage = lazy(() => import('./pages/DailyStreakPage'))
 const DailyPracticePage = lazy(() => import('./pages/DailyPracticePage'))
@@ -64,7 +67,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { getActiveScience, SCIENCE_CHANGED_EVENT } from './science'
 
 const SITE_DESCRIPTION =
-  'Innovative Science 2 helps students practice science chapters, solve objective questions, take tests, and track brain cell progress.'
+  'Innovative Science helps students practice science chapters, solve objective questions, take tests, and track brain cell progress.'
 
 const getSeoFromPathname = (pathname) => {
   const normalizedPath = pathname.replace(/\/+$/, '') || '/'
@@ -79,21 +82,21 @@ const getSeoFromPathname = (pathname) => {
   if (normalizedPath === '/about') {
     return {
       title: 'About Us',
-      description: 'Learn about Innovative Science 2, a student-friendly science practice platform for Class 10.',
+      description: 'Learn about Innovative Science, a student-friendly science practice platform for Class 10.',
     }
   }
 
   if (normalizedPath === '/contact') {
     return {
       title: 'Contact',
-      description: 'Get in touch with the Innovative Science 2 team for help, support, or feedback.',
+      description: 'Get in touch with the Innovative Science team for help, support, or feedback.',
     }
   }
 
   if (normalizedPath === '/feedback') {
     return {
       title: 'Feedback',
-      description: 'Leave a star rating and an optional message for Innovative Science 2.',
+      description: 'Leave a star rating and an optional message for Innovative Science.',
     }
   }
 
@@ -295,7 +298,7 @@ const getSeoFromPathname = (pathname) => {
   }
 
   return {
-    title: 'Innovative Science 2',
+    title: 'Innovative Science',
     description: SITE_DESCRIPTION,
   }
 }
@@ -930,7 +933,7 @@ const AppLayout = () => {
         </main>
       </div>
       {!isWelcomeScreen && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && pathname !== '/notifications' && <div className="app-footer"><Footer /></div>}
-      {!isWelcomeScreen && pathname === '/' && <HomeBottomNav />}
+      {!isWelcomeScreen && pathname === '/' && <Quickresponse />}
       {!isWelcomeScreen && showSigninReminder && !auth?.token && !isAuthRoute && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-[2rem] border border-white/70 bg-white p-6 shadow-2xl">

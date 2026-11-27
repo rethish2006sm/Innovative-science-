@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
-const SITE_NAME = 'Innovative Science 2'
+const SITE_NAME = 'Innovative Science'
 const DEFAULT_DESCRIPTION =
-  'Innovative Science 2 is a science learning platform for chapter practice, objective questions, tests, progress tracking, and student rankings.'
+  'Innovative Science is a science learning platform for chapter practice, objective questions, tests, progress tracking, and student rankings.'
 const DEFAULT_IMAGE = '/logo.svg'
 
 const ensureMetaTag = (selector, attributes) => {

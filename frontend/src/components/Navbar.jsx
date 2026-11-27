@@ -1,4 +1,3 @@
-
 import React, {
   useState,
   useEffect,
@@ -13,6 +12,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   BarChart3,
+  Bell,
   BookOpen,
   ClipboardList,
   Check,
@@ -392,6 +392,7 @@ const StreakEffects = memo(function StreakEffects({
 }) {
   if (tier === 'default') return null;
 
+  const ruby = tier === 'ruby';
   const gold = tier === 'gold';
 
   const particlePositions = [
@@ -412,13 +413,15 @@ const StreakEffects = memo(function StreakEffects({
 
       <div
         className={`absolute inset-0 ${
-          gold ? 'bg-[#100d08]' : 'bg-[#0b111b]'
+          ruby ? 'bg-[#3b0b16]' : gold ? 'bg-[#100d08]' : 'bg-[#0b111b]'
         }`}
       />
 
       <div
         className={`absolute inset-0 ${
-          gold
+          ruby
+            ? 'bg-[radial-gradient(ellipse_at_20%_100%,rgba(239,68,68,.48),transparent_48%),radial-gradient(ellipse_at_75%_0%,rgba(251,113,133,.38),transparent_42%),radial-gradient(ellipse_at_50%_50%,rgba(190,24,93,.28),transparent_65%)]'
+            : gold
             ? 'bg-[radial-gradient(ellipse_at_20%_100%,rgba(183,120,28,.27),transparent_48%),radial-gradient(ellipse_at_75%_0%,rgba(255,208,105,.20),transparent_42%),radial-gradient(ellipse_at_50%_50%,rgba(130,86,24,.10),transparent_65%)]'
             : 'bg-[radial-gradient(ellipse_at_15%_100%,rgba(148,163,184,.25),transparent_48%),radial-gradient(ellipse_at_80%_0%,rgba(226,232,240,.17),transparent_42%),radial-gradient(ellipse_at_50%_50%,rgba(100,116,139,.13),transparent_65%)]'
         }`}
@@ -428,19 +431,21 @@ const StreakEffects = memo(function StreakEffects({
         <>
           <div
             className={`navbar-aurora navbar-aurora-one ${
-              gold ? 'bg-amber-400/15' : 'bg-slate-300/15'
+              ruby ? 'bg-red-400/35' : gold ? 'bg-amber-400/15' : 'bg-slate-300/15'
             }`}
           />
 
           <div
             className={`navbar-aurora navbar-aurora-two ${
-              gold ? 'bg-yellow-200/10' : 'bg-cyan-100/10'
+              ruby ? 'bg-rose-200/25' : gold ? 'bg-yellow-200/10' : 'bg-cyan-100/10'
             }`}
           />
 
           <div
             className={`navbar-energy-field ${
-              gold
+              ruby
+                ? 'bg-[conic-gradient(from_0deg,transparent,rgba(248,113,113,.42),transparent,rgba(220,38,38,.38),transparent)]'
+                : gold
                 ? 'bg-[conic-gradient(from_0deg,transparent,rgba(251,191,36,.15),transparent,rgba(217,163,74,.18),transparent)]'
                 : 'bg-[conic-gradient(from_0deg,transparent,rgba(226,232,240,.15),transparent,rgba(148,163,184,.18),transparent)]'
             }`}
@@ -448,13 +453,15 @@ const StreakEffects = memo(function StreakEffects({
 
           <div
             className={`navbar-floating-glow ${
-              gold ? 'bg-amber-300/10' : 'bg-slate-200/10'
+              ruby ? 'bg-red-300/25' : gold ? 'bg-amber-300/10' : 'bg-slate-200/10'
             }`}
           />
 
           <div
             className={`navbar-light-beam bg-gradient-to-r ${
-              gold
+              ruby
+                ? 'from-transparent via-red-200/55 to-transparent'
+                : gold
                 ? 'from-transparent via-amber-200/20 to-transparent'
                 : 'from-transparent via-white/20 to-transparent'
             }`}
@@ -479,7 +486,9 @@ const StreakEffects = memo(function StreakEffects({
 
       <div
         className={`absolute bottom-0 h-[2px] w-full bg-gradient-to-r ${
-          gold
+          ruby
+            ? 'from-transparent via-red-300 to-transparent'
+            : gold
             ? 'from-transparent via-amber-300/80 to-transparent'
             : 'from-transparent via-slate-200/80 to-transparent'
         }`}
@@ -499,6 +508,7 @@ const StreakBadge = memo(function StreakBadge({
 }) {
   if (!milestone) return null;
 
+  const ruby = tier === 'ruby';
   const gold = tier === 'gold';
 
   return (
@@ -507,14 +517,16 @@ const StreakBadge = memo(function StreakBadge({
       {!reducedMotion && (
         <div
           className={`navbar-badge-ring absolute -inset-[3px] rounded-full p-[1.5px] ${
-            gold
+            ruby
+              ? 'bg-[conic-gradient(from_0deg,transparent,#fff1f2,transparent,#ef4444,transparent,#fb7185)]'
+              : gold
               ? 'bg-[conic-gradient(from_0deg,transparent,#fff0ad,transparent,#d69b36,transparent,#fff0ad)]'
               : 'bg-[conic-gradient(from_0deg,transparent,#ffffff,transparent,#94a3b8,transparent,#ffffff)]'
           }`}
         >
           <div
             className={`h-full w-full rounded-full ${
-              gold ? 'bg-[#21170a]' : 'bg-[#18212d]'
+            ruby ? 'bg-[#4c0d1b]' : gold ? 'bg-[#21170a]' : 'bg-[#18212d]'
             }`}
           />
         </div>
@@ -522,12 +534,16 @@ const StreakBadge = memo(function StreakBadge({
 
       <div
         className={`navbar-badge-glow relative flex items-center gap-1 overflow-hidden rounded-full border px-2 py-1 sm:px-3 sm:py-1.5 ${
-          gold
+          ruby
+            ? 'border-red-200/75 bg-gradient-to-br from-[#ef4444] via-[#b91c3c] to-[#5f0b1b] text-[#fff1f2] shadow-[0_0_28px_rgba(239,68,68,.5)]'
+            : gold
             ? 'border-amber-200/50 bg-gradient-to-br from-[#67491d] via-[#38260f] to-[#171006] text-[#ffe8a3]'
             : 'border-slate-200/50 bg-gradient-to-br from-[#687586] via-[#303c4b] to-[#111a26] text-[#f1f5f9]'
         }`}
         style={{
-          '--badge-glow': gold
+          '--badge-glow': ruby
+            ? 'rgba(239,68,68,.7)'
+            : gold
             ? 'rgba(245,158,11,.4)'
             : 'rgba(203,213,225,.35)',
           animationPlayState: reducedMotion ? 'paused' : 'running',
@@ -577,6 +593,7 @@ const Navbar = () => {
       return 0;
     }
   });
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -619,19 +636,16 @@ const Navbar = () => {
   // STREAK TIER
   // ==========================================================
 
-  const streakTier =
-    currentStreak >= 100
-      ? 'gold'
-      : currentStreak >= 50
-        ? 'silver'
-        : 'default';
+  const streakTier = currentStreak >= 75 ? 'gold' : 'silver';
 
-  const isGold = streakTier === 'gold';
-  const isSilver = streakTier === 'silver';
+  const navbarTier = currentStreak >= 75 ? 'gold' : 'silver';
+  const isRuby = navbarTier === 'ruby';
+  const isGold = navbarTier === 'gold';
+  const isSilver = navbarTier === 'silver';
 
-  const streakMilestone = isGold
+  const streakMilestone = currentStreak >= 100
     ? 100
-    : isSilver
+    : currentStreak >= 50
       ? 50
       : null;
 
@@ -731,6 +745,40 @@ const Navbar = () => {
       window.removeEventListener('daily-streak:updated', refresh);
     };
   }, [loadNavbarStreak]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadUnreadNotifications = async () => {
+      if (!auth?.token || auth?.user?.isAdmin) {
+        setUnreadNotificationCount(0);
+        return;
+      }
+
+      const result = await apiRequest('/api/notifications/me', {
+        cache: 'no-store',
+      }).catch(() => null);
+
+      if (!cancelled) {
+        setUnreadNotificationCount(
+          (result?.notifications || []).filter((item) => !item.readAt).length
+        );
+      }
+    };
+
+    loadUnreadNotifications();
+
+    const handleNotificationsRead = () => setUnreadNotificationCount(0);
+    window.addEventListener('notifications:read-all', handleNotificationsRead);
+
+    const timer = window.setInterval(loadUnreadNotifications, 60000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('notifications:read-all', handleNotificationsRead);
+    };
+  }, [auth?.token, auth?.user?.isAdmin]);
 
   // ==========================================================
   // LOCATION EFFECTS
@@ -881,17 +929,15 @@ const Navbar = () => {
   // SHARED THEME CLASSES
   // ==========================================================
 
-  const themeButtonClass = isGold
+  const themeButtonClass = isRuby
+    ? 'border-rose-200/25 bg-rose-100/10 text-rose-100 hover:bg-rose-100/20'
+    : isGold
     ? 'border-amber-200/20 bg-amber-100/10 text-amber-100 hover:bg-amber-100/20'
     : isSilver
       ? 'border-slate-200/20 bg-white/10 text-slate-100 hover:bg-white/20'
       : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white';
 
-  const brandTextClass = isGold
-    ? 'bg-gradient-to-r from-[#fff4d0] via-[#e7b956] to-[#fff0bd] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(245,190,85,.25)]'
-    : isSilver
-      ? 'bg-gradient-to-r from-white via-[#cbd5e1] to-[#94a3b8] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(203,213,225,.25)]'
-      : 'text-white';
+  const brandTextClass = 'text-white';
 
   // ==========================================================
   // RENDER
@@ -912,17 +958,11 @@ const Navbar = () => {
           duration: shouldReduceMotion ? 0 : 0.45,
           ease: [0.22, 1, 0.36, 1],
         }}
-        className={`navbar-shell isolate fixed left-0 top-0 z-[100] w-full overflow-visible border-b backdrop-blur-3xl transition-colors duration-150 ${
-          isGold
-            ? 'border-amber-200/30 bg-[#100d08]/95 shadow-[0_8px_45px_rgba(217,160,60,.18),inset_0_-1px_0_rgba(255,220,150,.12)]'
-            : isSilver
-              ? 'border-slate-200/30 bg-[#0b111b]/95 shadow-[0_8px_45px_rgba(203,213,225,.15),inset_0_-1px_0_rgba(255,255,255,.12)]'
-              : 'border-teal-500/10 bg-[#0a0c1a]/70'
-        }`}
+        className="navbar-shell isolate fixed left-0 top-0 z-[100] w-full overflow-visible border-b border-white/[.08] bg-[#050A14]/98 shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-3xl transition-colors duration-200"
       >
 
         <StreakEffects
-          tier={streakTier}
+          tier={navbarTier}
           reducedMotion={shouldReduceMotion}
         />
 
@@ -944,7 +984,7 @@ const Navbar = () => {
               type="button"
               whileTap={shouldReduceMotion ? undefined : { scale: 0.92 }}
               onClick={() => setIsMenuOpen(true)}
-              className={`relative shrink-0 rounded-full border p-1.5 sm:p-2 backdrop-blur-xl transition-all lg:hidden ${themeButtonClass}`}
+              className={`relative shrink-0 rounded-full border p-1.5 sm:p-2 backdrop-blur-xl transition-all xl:hidden ${themeButtonClass}`}
               aria-label="Open menu"
             >
               <Menu size={19} />
@@ -964,7 +1004,9 @@ const Navbar = () => {
                 {!shouldReduceMotion && (
                   <div
                     className={`navbar-logo-aura absolute -inset-1.5 rounded-full blur-xl ${
-                      isGold
+                      isRuby
+                        ? 'bg-rose-300/40'
+                        : isGold
                         ? 'bg-amber-300/35'
                         : isSilver
                           ? 'bg-slate-200/30'
@@ -973,19 +1015,11 @@ const Navbar = () => {
                   />
                 )}
 
-                <div
-                  className={`relative rounded-full p-[1.5px] ${
-                    isGold
-                      ? 'bg-gradient-to-br from-yellow-100 via-amber-400 to-yellow-900'
-                      : isSilver
-                        ? 'bg-gradient-to-br from-white via-slate-400 to-slate-700'
-                        : 'bg-gradient-to-br from-teal-400/70 to-cyan-400/30'
-                  }`}
-                >
+                <div className="relative overflow-hidden rounded-full border border-teal-300/45 bg-[#07131F] p-1 shadow-[0_0_0_3px_rgba(32,199,183,.06),0_6px_18px_rgba(0,0,0,.35)]">
                   <img
                     src={logo}
                     alt="Innovative Science Logo"
-                    className="h-9 w-9 rounded-full border border-white/10 object-cover shadow-2xl sm:h-12 sm:w-12 md:h-14 md:w-14 lg:h-16 lg:w-16"
+                    className="h-12 w-12 scale-[1.28] rounded-full border border-white/10 object-cover sm:h-14 sm:w-14 lg:h-16 lg:w-16"
                   />
                 </div>
               </div>
@@ -1000,13 +1034,14 @@ const Navbar = () => {
                   className={`navbar-brand-name flex min-w-0 items-center gap-1 whitespace-nowrap font-black transition-colors duration-150 ${brandTextClass}`}
                 >
                   <span className="shrink-0 whitespace-nowrap">
-                    Innovative Science{' '}
-                    {selectedScience === 'Science 1' ? '1' : '2'}
+                    Innovative Science
                   </span>
 
                   <Sparkles
                     className={`shrink-0 ${
-                      isGold
+                      isRuby
+                        ? 'text-rose-300'
+                        : isGold
                         ? 'text-amber-300'
                         : isSilver
                           ? 'text-slate-200'
@@ -1023,7 +1058,9 @@ const Navbar = () => {
 
                 <p
                   className={`navbar-teacher-name font-medium tracking-wide ${
-                    isGold
+                    isRuby
+                      ? 'text-rose-100/75'
+                      : isGold
                       ? 'text-amber-100/65'
                       : isSilver
                         ? 'text-slate-300/75'
@@ -1041,7 +1078,7 @@ const Navbar = () => {
                     event.preventDefault();
                     event.stopPropagation();
                   }}
-                  className="relative z-[110] flex min-w-0 items-center lg:hidden"
+                  className="relative z-[110] flex min-w-0 items-center xl:hidden"
                 >
 
                   <button
@@ -1053,7 +1090,9 @@ const Navbar = () => {
                       setIsScienceMenuOpen((current) => !current);
                     }}
                     className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9px] font-bold transition-all sm:px-2 sm:py-1 sm:text-[10px] ${
-                      isGold
+                      isRuby
+                        ? 'border-rose-200/30 bg-rose-100/10 text-rose-100 hover:bg-rose-100/20'
+                        : isGold
                         ? 'border-amber-200/30 bg-amber-100/10 text-amber-100 hover:bg-amber-100/20'
                         : isSilver
                           ? 'border-slate-200/30 bg-white/10 text-slate-100 hover:bg-white/20'
@@ -1079,7 +1118,9 @@ const Navbar = () => {
                         exit={{ opacity: 0, y: -5, scale: 0.97 }}
                         transition={{ duration: 0.15 }}
                         className={`absolute left-0 top-[calc(100%+.4rem)] z-[120] w-32 overflow-hidden rounded-xl border p-1 shadow-2xl backdrop-blur-2xl ${
-                          isGold
+                          isRuby
+                            ? 'border-red-200/45 bg-[#4c0d1b]/95 shadow-[0_0_24px_rgba(239,68,68,.2)]'
+                            : isGold
                             ? 'border-amber-200/20 bg-[#1b1409]/95'
                             : isSilver
                               ? 'border-slate-200/20 bg-[#17202d]/95'
@@ -1094,7 +1135,9 @@ const Navbar = () => {
                             onClick={() => handleScienceChange(science)}
                             className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-semibold transition ${
                               selectedScience === science
-                                ? isGold
+                                ? isRuby
+                                  ? 'bg-rose-400/15 text-rose-300'
+                                  : isGold
                                   ? 'bg-amber-400/15 text-amber-300'
                                   : isSilver
                                     ? 'bg-slate-300/15 text-slate-100'
@@ -1124,6 +1167,23 @@ const Navbar = () => {
 
           <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3 lg:flex-1 lg:gap-4">
 
+            {/* MOBILE NOTIFICATIONS */}
+
+            {auth && !auth.user?.isAdmin && (
+              <NavLink
+                to="/notifications"
+                className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition hover:bg-white/10 hover:text-white sm:h-10 sm:w-10 xl:hidden"
+                aria-label={`Open notifications${unreadNotificationCount ? `, ${unreadNotificationCount} unread` : ''}`}
+              >
+                <Bell className="h-[17px] w-[17px]" strokeWidth={2.3} />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[9px] font-black leading-4 text-white shadow-[0_0_10px_rgba(239,68,68,.65)]">
+                    {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                  </span>
+                )}
+              </NavLink>
+            )}
+
             {/* MOBILE PROFILE */}
 
             <motion.button
@@ -1136,7 +1196,7 @@ const Navbar = () => {
                   navigate(auth ? '/profile' : '/signin');
                 }
               }}
-              className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border backdrop-blur-xl transition-all sm:h-10 sm:w-10 lg:hidden ${
+              className={`relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border backdrop-blur-xl transition-all sm:h-10 sm:w-10 xl:hidden ${
                 isProfilePage
                   ? 'border-teal-400/70 bg-teal-500/20 text-teal-300 shadow-[0_0_18px_rgba(20,184,166,.45)]'
                   : themeButtonClass
@@ -1168,7 +1228,7 @@ const Navbar = () => {
 
             {/* DESKTOP NAVIGATION */}
 
-            <div className="navbar-scroll hidden min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto lg:flex lg:gap-1.5 xl:justify-end xl:gap-2">
+            <div className="navbar-scroll hidden min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto xl:flex xl:gap-1.5 xl:justify-end xl:gap-2">
 
               {primaryDesktopNavItems.map((item) => (
                 <div key={item.name} className="shrink-0">
@@ -1191,7 +1251,9 @@ const Navbar = () => {
                               ? 'desktop-battle-pill'
                               : isActive
                                 ? 'bg-gradient-to-r from-teal-500 to-cyan-500 text-white shadow-[0_0_20px_rgba(20,184,166,.35)]'
-                                : isGold
+                                : isRuby
+                                  ? 'bg-rose-100/[.07] text-rose-100/85 hover:bg-rose-100/15 hover:text-rose-50'
+                                  : isGold
                                   ? 'bg-amber-100/[.06] text-amber-100/80 hover:bg-amber-100/15 hover:text-amber-50'
                                   : isSilver
                                     ? 'bg-white/[.06] text-slate-200/80 hover:bg-white/15 hover:text-white'
@@ -1242,7 +1304,7 @@ const Navbar = () => {
                 DESKTOP SCIENCE / MORE
             ================================================== */}
 
-            <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <div className="hidden shrink-0 items-center gap-2 xl:flex">
 
               {/* DESKTOP SCIENCE SELECTOR */}
 
@@ -1277,7 +1339,9 @@ const Navbar = () => {
                       exit={{ opacity: 0, y: -5 }}
                       transition={{ duration: 0.15 }}
                       className={`absolute right-0 top-[calc(100%+.75rem)] z-[70] w-36 rounded-2xl border p-2 shadow-2xl ${
-                        isGold
+                        isRuby
+                          ? 'border-red-200/45 bg-[#4c0d1b] shadow-[0_0_24px_rgba(239,68,68,.2)]'
+                          : isGold
                           ? 'border-amber-200/20 bg-[#1b1409]'
                           : isSilver
                             ? 'border-slate-200/20 bg-[#17202d]'
@@ -1292,7 +1356,9 @@ const Navbar = () => {
                           onClick={() => handleScienceChange(science)}
                           className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition ${
                             selectedScience === science
-                              ? isGold
+                              ? isRuby
+                                ? 'bg-rose-400/15 text-rose-300'
+                                : isGold
                                 ? 'bg-amber-400/15 text-amber-300'
                                 : isSilver
                                   ? 'bg-slate-300/15 text-slate-100'
@@ -1323,7 +1389,9 @@ const Navbar = () => {
                     setIsMoreOpen((current) => !current)
                   }
                   className={`inline-flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-semibold transition xl:px-4 ${
-                    isGold
+                    isRuby
+                      ? 'bg-rose-100/[.07] text-rose-100/85 hover:bg-rose-100/15'
+                      : isGold
                       ? 'bg-amber-100/[.06] text-amber-100/80 hover:bg-amber-100/15'
                       : isSilver
                         ? 'bg-white/[.06] text-slate-200/80 hover:bg-white/15'
@@ -1344,7 +1412,9 @@ const Navbar = () => {
                       exit={{ opacity: 0, y: -5 }}
                       transition={{ duration: 0.15 }}
                       className={`absolute right-0 top-[calc(100%+.75rem)] z-[70] w-56 rounded-2xl border p-2 shadow-2xl ${
-                        isGold
+                        isRuby
+                          ? 'border-red-200/45 bg-[#4c0d1b] shadow-[0_0_24px_rgba(239,68,68,.2)]'
+                          : isGold
                           ? 'border-amber-200/20 bg-[#1b1409]'
                           : isSilver
                             ? 'border-slate-200/20 bg-[#17202d]'
@@ -1393,7 +1463,7 @@ const Navbar = () => {
                     whileTap={
                       shouldReduceMotion ? undefined : { scale: 0.97 }
                     }
-                    className={`hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-2.5 py-2 text-xs font-semibold backdrop-blur-sm transition-all sm:px-3 sm:py-2.5 sm:text-sm xl:px-4 lg:flex ${
+                    className={`hidden shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl border px-2.5 py-2 text-xs font-semibold backdrop-blur-sm transition-all sm:px-3 sm:py-2.5 sm:text-sm xl:px-4 xl:flex ${
                       isActive
                         ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,.25)]'
                         : 'border-emerald-400/20 bg-white/5 text-slate-200 hover:border-emerald-400/40 hover:bg-white/10 hover:text-white'
@@ -1416,7 +1486,7 @@ const Navbar = () => {
                 DESKTOP PROFILE AND ADMIN
             ================================================== */}
 
-            <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            <div className="hidden shrink-0 items-center gap-2 xl:flex">
 
               {/* ADMIN */}
 
@@ -1457,8 +1527,10 @@ const Navbar = () => {
                       className={`relative flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border transition-all sm:h-11 sm:w-11 md:h-14 md:w-14 ${
                         isActive
                           ? 'border-teal-400/70 bg-teal-500/20 text-teal-300 shadow-[0_0_20px_rgba(20,184,166,.5)]'
-                          : isGold
-                            ? 'border-amber-200/30 bg-amber-100/10 text-amber-100'
+                            : isRuby
+                              ? 'border-rose-200/35 bg-rose-100/10 text-rose-100'
+                              : isGold
+                              ? 'border-amber-200/30 bg-amber-100/10 text-amber-100'
                             : isSilver
                               ? 'border-slate-200/30 bg-white/10 text-slate-100'
                               : 'border-white/10 bg-white/5 text-slate-300 hover:border-teal-400/40'
@@ -1501,7 +1573,9 @@ const Navbar = () => {
 
         <div
           className={`relative z-10 h-[1px] w-full bg-gradient-to-r ${
-            isGold
+            isRuby
+              ? 'from-transparent via-rose-300/80 to-transparent'
+              : isGold
               ? 'from-transparent via-amber-300/70 to-transparent'
               : isSilver
                 ? 'from-transparent via-slate-200/70 to-transparent'
@@ -1545,7 +1619,9 @@ const Navbar = () => {
               }
               transition={{ duration: 0.17 }}
               className={`mobile-drawer fixed inset-0 z-[200] m-auto flex h-[min(42rem,calc(100dvh-1.5rem))] w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-[2rem] border shadow-2xl shadow-black/40 ${
-                isGold
+                isRuby
+                  ? 'border-red-300/45 bg-gradient-to-b from-[#4c0d1b] via-[#320914] to-[#1b050b] shadow-[0_0_35px_rgba(239,68,68,.25)]'
+                  : isGold
                   ? 'border-amber-300/20 bg-gradient-to-b from-[#1b1409] to-[#0f0c07]'
                   : isSilver
                     ? 'border-slate-300/20 bg-gradient-to-b from-[#17202d] to-[#0b111b]'
@@ -1567,7 +1643,9 @@ const Navbar = () => {
                   <div>
                     <span
                       className={`text-lg font-bold ${
-                        isGold
+                        isRuby
+                          ? 'text-rose-100'
+                          : isGold
                           ? 'text-amber-100'
                           : isSilver
                             ? 'text-slate-100'
@@ -1580,12 +1658,14 @@ const Navbar = () => {
                     {streakMilestone && (
                       <p
                         className={`text-[9px] font-black tracking-widest ${
-                          isGold
+                          isRuby
+                            ? 'text-rose-300'
+                            : isGold
                             ? 'text-amber-300'
                             : 'text-slate-300'
                         }`}
                       >
-                        {isGold ? 'LEGENDARY 100+' : 'PLATINUM 50+'}
+                        {streakMilestone >= 100 ? 'LEGENDARY 100+' : 'PLATINUM 50+'}
                       </p>
                     )}
                   </div>
@@ -1797,7 +1877,9 @@ const Navbar = () => {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2 }}
             className={`fixed left-1/2 top-[6.5rem] z-[130] flex -translate-x-1/2 items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold shadow-[0_12px_35px_rgba(8,145,178,.2)] backdrop-blur-xl sm:text-sm ${
-              isGold
+              isRuby
+                ? 'border-red-300/45 bg-[#4c0d1b]/95 text-rose-100 shadow-[0_0_24px_rgba(239,68,68,.3)]'
+                : isGold
                 ? 'border-amber-300/20 bg-[#21170a]/95 text-amber-100'
                 : isSilver
                   ? 'border-slate-300/20 bg-[#18212d]/95 text-slate-100'
@@ -1808,7 +1890,9 @@ const Navbar = () => {
           >
             <Check
               className={`h-4 w-4 ${
-                isGold
+                isRuby
+                  ? 'text-rose-300'
+                  : isGold
                   ? 'text-amber-300'
                   : isSilver
                     ? 'text-slate-200'
@@ -1826,3 +1910,4 @@ const Navbar = () => {
 };
 
 export default Navbar;
+

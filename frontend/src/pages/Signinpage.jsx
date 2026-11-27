@@ -162,7 +162,7 @@ const Signinpage = () => {
           </div>
           <h1 className="text-3xl font-black tracking-tight text-slate-800">Welcome Back</h1>
           <p className="mt-2 text-sm font-medium text-slate-500">
-            Continue your journey with Innovative Science 2.
+            Continue your journey with Innovative Science.
           </p>
         </motion.div>
 

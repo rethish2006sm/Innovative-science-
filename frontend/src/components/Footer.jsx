@@ -105,7 +105,7 @@ const CreatorCredit = () => (
       </p>
 
       <p className="mt-0.5 text-[10px] tracking-wide text-slate-600">
-        Innovative Science 2
+        Innovative Science
       </p>
     </div>
   </motion.div>
@@ -129,7 +129,7 @@ const Footer = () => {
     {
       label: "YouTube",
       icon: youtube,
-      href: "#",
+      href: "https://www.youtube.com/@rethishsir",
       symbol: youtubeLogo,
     },
   ];
@@ -148,8 +148,8 @@ const Footer = () => {
           }}
           className="whitespace-nowrap text-[14vw] font-black italic sm:text-[10vw] md:text-[12vw]"
         >
-          INNOVATIVE SCIENCE 2 INNOVATIVE SCIENCE 2 INNOVATIVE SCIENCE 2
-          INNOVATIVE SCIENCE 2
+          INNOVATIVE SCIENCE INNOVATIVE SCIENCE INNOVATIVE SCIENCE
+          INNOVATIVE SCIENCE
         </motion.div>
       </div>
 
@@ -176,23 +176,15 @@ const Footer = () => {
             className="space-y-5 md:col-span-5"
           >
             <NavLink to="/" className="inline-flex items-center gap-3">
-              <motion.div
-                whileHover={
-                  reduceMotion ? undefined : { rotate: 10, scale: 1.1 }
-                }
-                className="flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-300/30 bg-sky-400/10 p-1"
-              >
-                <img
-                  src={websiteLogo}
-                  alt="Innovative Science 2 logo"
-                  className="h-full w-full rounded-xl object-cover"
-                />
-              </motion.div>
+              <img
+                src={websiteLogo}
+                alt="Innovative Science logo"
+                className="h-20 w-20 shrink-0 object-contain sm:h-24 sm:w-24"
+              />
 
               <div className="text-left">
                 <h2 className="text-xl font-black tracking-tight sm:text-2xl">
                   Innovative Science
-                  <span className="text-sky-300"> 2.</span>
                 </h2>
 
                 <p className="text-[9px] uppercase tracking-[0.25em] text-slate-500">
@@ -323,7 +315,7 @@ const Footer = () => {
 
         <div className="mt-14 flex items-center justify-center border-t border-white/5 pt-6 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] text-slate-500">
-            <span>© {new Date().getFullYear()} Innovative Science 2</span>
+            <span>© {new Date().getFullYear()} Innovative Science</span>
 
             <span className="text-slate-700">·</span>
 

@@ -1,6 +1,6 @@
-# Innovative Science 2
+# Innovative Abhyas
 
-Innovative Science 2 is a full-stack science learning platform built for Class 10 students. It combines chapter browsing, objective practice, custom tests, progress tracking, leaderboards, class boards, feedback tools, and admin management in one place.
+Innovative Abhyas is a full-stack science learning platform built for Class 10 students. It combines chapter browsing, objective practice, custom tests, progress tracking, leaderboards, class boards, feedback tools, and admin management in one place.
 
 The app is designed to help students move from reading to practice to measurable improvement. It also gives teachers and admins the tools to manage content, class groups, notices, student reports, and shared study material.
 

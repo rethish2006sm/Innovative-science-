@@ -1123,9 +1123,9 @@ const QuestionDownloadModal = ({ onClose }) => {
         }
       }
 
-      pdf.setProperties({ title: 'Question Bank Export', author: 'Innovative Science 2' })
+      pdf.setProperties({ title: 'Question Bank Export', author: 'Innovative Science' })
       await addImage(logo, 26)
-      addWrapped('Innovative Science 2', 14, [15, 23, 42], 'bold', 4)
+      addWrapped('Innovative Science', 14, [15, 23, 42], 'bold', 4)
       addWrapped('Question Bank', 14, [15, 23, 42], 'bold', 8)
       addWrapped(`${selectedQuestions.length} selected question${selectedQuestions.length === 1 ? '' : 's'}${withAnswers ? ' with answers' : ' without answers'}`, 10, [71, 85, 105], 'normal', 10)
 

@@ -22,6 +22,33 @@ import { authEvents, getStoredAuth } from "../authStorage";
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const LEADERBOARD_CACHE_KEY = "innovative-science:leaderboard";
+
+const getLeaderboardCacheKey = (scope, classId) =>
+  `${LEADERBOARD_CACHE_KEY}:${scope}:${classId || "all"}`;
+
+const readLeaderboardCache = (scope, classId) => {
+  try {
+    const cached = window.sessionStorage.getItem(
+      getLeaderboardCacheKey(scope, classId),
+    );
+    return cached ? JSON.parse(cached) : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeLeaderboardCache = (scope, classId, rows) => {
+  try {
+    window.sessionStorage.setItem(
+      getLeaderboardCacheKey(scope, classId),
+      JSON.stringify({ rows, savedAt: Date.now() }),
+    );
+  } catch {
+    // Storage may be unavailable in private browsing; live data still works.
+  }
+};
+
 const isTransientLeaderboardError = (error) =>
   !error?.status ||
   [408, 429, 500, 502, 503, 504].includes(Number(error.status));
@@ -295,7 +322,7 @@ const ArenaHero = memo(({ count, highest, myRank, loading, topStudents }) => {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-orange-500" />
               </span>
               <span className="text-[10px] font-black uppercase tracking-[0.2em] text-orange-700">
-                Live · Innovative Science 2
+                Live · Innovative Science
               </span>
             </div>
 
@@ -1069,6 +1096,12 @@ const LeaderboardPage = () => {
     let active = true;
     const requestId = ++requestIdRef.current;
 
+    const cached = readLeaderboardCache(scope, selectedClassId);
+    if (Array.isArray(cached?.rows)) {
+      setLeaderboard(normalizeLeaderboardRows(cached.rows));
+      setLoading(false);
+    }
+
     const load = async () => {
       setLoading(true);
       setError("");
@@ -1105,7 +1138,9 @@ const LeaderboardPage = () => {
 
         if (!active || requestId !== requestIdRef.current) return;
 
-        setLeaderboard(normalizeLeaderboardRows(data.leaderboard));
+        const rows = normalizeLeaderboardRows(data.leaderboard);
+        setLeaderboard(rows);
+        writeLeaderboardCache(scope, selectedClassId, rows);
       } catch (err) {
         if (!active || requestId !== requestIdRef.current) return;
         setError(err.message || "Unable to load rankings.");
@@ -1470,7 +1505,7 @@ const LeaderboardPage = () => {
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <div>
               <p className="text-xs font-black tracking-wider text-slate-800">
-                INNOVATIVE SCIENCE 2
+                INNOVATIVE SCIENCE
               </p>
               <p className="mt-1 text-[10px] text-slate-400">
                 Knowledge creates the competition.

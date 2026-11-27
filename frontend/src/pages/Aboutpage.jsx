@@ -603,7 +603,7 @@ const HeroSection = () => {
             transition={{ duration: 0.5, delay: 0.08, ease: EASE }}
             className="mt-7 max-w-xl text-[15px] leading-8 text-slate-500"
           >
-            Innovative Science 2 is an interactive Science 2 learning platform
+            Innovative Science is an interactive science learning platform
             designed to make practice meaningful, progress measurable and exam
             preparation more engaging.
           </motion.p>
@@ -1047,7 +1047,7 @@ const FeatureCard = ({ feature }) => {
 
       <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4">
         <span className="text-[11px] font-semibold text-slate-400">
-          Innovative Science 2
+          Innovative Science
         </span>
 
         <ArrowUpRight
@@ -1674,7 +1674,7 @@ const FinalCTASection = () => {
           </div>
 
           <p className="mt-9 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-            <span>Innovative Science 2</span>
+            <span>Innovative Science</span>
             <span className="h-1 w-1 rounded-full bg-orange-300" />
             <span>Learn</span>
             <span className="h-1 w-1 rounded-full bg-orange-300" />

@@ -514,7 +514,7 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
       context.textAlign = "center";
       context.fillStyle = "#b45309";
       context.font = "800 28px Arial";
-      context.fillText("INNOVATIVE SCIENCE 2", 600, 220);
+      context.fillText("INNOVATIVE SCIENCE", 600, 220);
       context.fillStyle = "#0f172a";
       context.font = "bold 44px Georgia";
       context.fillText("100-Day Streak Reward Letter", 600, 290);
@@ -606,7 +606,7 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
         const pageContext = page.getContext("2d");
         pageContext.fillStyle = "#fffdf7"; pageContext.fillRect(0, 0, 1200, 1700);
         pageContext.strokeStyle = "#0f766e"; pageContext.lineWidth = 18; pageContext.strokeRect(24, 24, 1152, 1652);
-        pageContext.textAlign = "center"; pageContext.fillStyle = "#b45309"; pageContext.font = "800 26px Arial"; pageContext.fillText("INNOVATIVE SCIENCE 2 — REWARD LETTER", 600, 110);
+        pageContext.textAlign = "center"; pageContext.fillStyle = "#b45309"; pageContext.font = "800 26px Arial"; pageContext.fillText("INNOVATIVE SCIENCE — REWARD LETTER", 600, 110);
         pageContext.textAlign = "left"; pageContext.fillStyle = "#334155"; pageContext.font = "18px Arial"; pageContext.fillText("Letter continuation", 90, 160);
         const pageLines = overflowLines.splice(0, 32);
         finalPageLineCount = pageLines.length;
@@ -1801,8 +1801,9 @@ const StreakCertificateModal = ({ challenge, unlocked, onClose }) => {
   const studentName = getStoredAuth()?.user?.name || "Student";
   const escapeXml = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
   const certificateDate = challenge.completedAt ? new Date(challenge.completedAt).toLocaleDateString() : challenge.localDate || new Date().toLocaleDateString();
-  const certificateSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#fff7ed"/></linearGradient></defs><rect width="1600" height="1100" fill="url(#bg)"/><rect x="24" y="24" width="1552" height="1052" rx="18" fill="none" stroke="#0f766e" stroke-width="28"/><rect x="52" y="52" width="1496" height="996" rx="12" fill="none" stroke="#f59e0b" stroke-width="4"/><image href="${logo}" x="755" y="85" width="90" height="90" preserveAspectRatio="xMidYMid meet"/><text x="800" y="245" text-anchor="middle" fill="#b45309" font-family="Arial" font-size="32" font-weight="800">CERTIFICATE OF ACHIEVEMENT</text><text x="800" y="350" text-anchor="middle" fill="#0f766e" font-family="Georgia" font-size="74" font-weight="700">100-Day Streak</text><text x="800" y="430" text-anchor="middle" fill="#475569" font-family="Arial" font-size="28">This certificate is proudly presented to</text><text x="800" y="525" text-anchor="middle" fill="#111827" font-family="Georgia" font-size="54" font-weight="700">${escapeXml(studentName)}</text><line x1="470" y1="545" x2="1130" y2="545" stroke="#334155" stroke-width="2"/><text x="800" y="625" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">For completing 100 consecutive days of the</text><text x="800" y="665" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">Innovative Science 2 Daily Streak Challenge</text><text x="800" y="705" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">with dedication, consistency, and commitment to learning.</text><text x="230" y="850" fill="#475569" font-family="Arial" font-size="22">Completed on: ${escapeXml(certificateDate)}</text><image href="${signature}" x="1160" y="740" width="190" height="65" preserveAspectRatio="xMidYMid meet"/><line x1="1130" y1="825" x2="1380" y2="825" stroke="#334155" stroke-width="2"/><text x="1255" y="860" text-anchor="middle" fill="#475569" font-family="Arial" font-size="18">Authorized Signature</text><text x="800" y="985" text-anchor="middle" fill="#0f766e" font-family="Arial" font-size="22" font-weight="700">LEARN · PRACTICE · GROW</text></svg>`;
-  const certificateUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(certificateSvg)}`;
+  const certificateSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#fff7ed"/></linearGradient></defs><rect width="1600" height="1100" fill="url(#bg)"/><rect x="24" y="24" width="1552" height="1052" rx="18" fill="none" stroke="#0f766e" stroke-width="28"/><rect x="52" y="52" width="1496" height="996" rx="12" fill="none" stroke="#f59e0b" stroke-width="4"/><image href="${logo}" x="755" y="85" width="90" height="90" preserveAspectRatio="xMidYMid meet"/><text x="800" y="245" text-anchor="middle" fill="#b45309" font-family="Arial" font-size="32" font-weight="800">CERTIFICATE OF ACHIEVEMENT</text><text x="800" y="350" text-anchor="middle" fill="#0f766e" font-family="Georgia" font-size="74" font-weight="700">100-Day Streak</text><text x="800" y="430" text-anchor="middle" fill="#475569" font-family="Arial" font-size="28">This certificate is proudly presented to</text><text x="800" y="525" text-anchor="middle" fill="#111827" font-family="Georgia" font-size="54" font-weight="700">${escapeXml(studentName)}</text><line x1="470" y1="545" x2="1130" y2="545" stroke="#334155" stroke-width="2"/><text x="800" y="625" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">For completing 100 consecutive days of the</text><text x="800" y="665" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">Innovative Abhyas Daily Streak Challenge</text><text x="800" y="705" text-anchor="middle" fill="#475569" font-family="Arial" font-size="25">with dedication, consistency, and commitment to learning.</text><text x="230" y="850" fill="#475569" font-family="Arial" font-size="22">Completed on: ${escapeXml(certificateDate)}</text><image href="${signature}" x="1160" y="740" width="190" height="65" preserveAspectRatio="xMidYMid meet"/><line x1="1130" y1="825" x2="1380" y2="825" stroke="#334155" stroke-width="2"/><text x="1255" y="860" text-anchor="middle" fill="#475569" font-family="Arial" font-size="18">Authorized Signature</text><text x="800" y="985" text-anchor="middle" fill="#0f766e" font-family="Arial" font-size="22" font-weight="700">LEARN · PRACTICE · GROW</text></svg>`;
+  const brandedCertificateSvg = certificateSvg.replaceAll("Innovative Abhyas", "Innovative Science");
+  const certificateUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(brandedCertificateSvg)}`;
   const download = async () => {
     setDownloading(true);
     try {
@@ -1835,7 +1836,7 @@ const StreakCertificateModal = ({ challenge, unlocked, onClose }) => {
       context.fillStyle = "#475569"; context.font = "28px Arial"; context.fillText("This certificate is proudly presented to", 800, 430);
       context.fillStyle = "#111827"; context.font = "bold 54px Georgia"; context.fillText(studentName, 800, 525);
       context.strokeStyle = "#334155"; context.lineWidth = 2; context.beginPath(); context.moveTo(470, 545); context.lineTo(1130, 545); context.stroke();
-      context.fillStyle = "#475569"; context.font = "25px Arial"; context.fillText("For completing 100 consecutive days of the", 800, 625); context.fillText("Innovative Science 2 Daily Streak Challenge", 800, 665); context.fillText("with dedication, consistency, and commitment to learning.", 800, 705);
+      context.fillStyle = "#475569"; context.font = "25px Arial"; context.fillText("For completing 100 consecutive days of the", 800, 625); context.fillText("Innovative Science Daily Streak Challenge", 800, 665); context.fillText("with dedication, consistency, and commitment to learning.", 800, 705);
       context.textAlign = "left"; context.font = "22px Arial"; context.fillText(`Completed on: ${certificateDate}`, 230, 850);
       if (signatureImage) context.drawImage(signatureImage, 1160, 740, 190, 65);
       context.strokeStyle = "#334155"; context.beginPath(); context.moveTo(1130, 825); context.lineTo(1380, 825); context.stroke(); context.textAlign = "center"; context.font = "18px Arial"; context.fillText("Authorized Signature", 1255, 860); context.fillStyle = "#0f766e"; context.font = "bold 22px Arial"; context.fillText("LEARN · PRACTICE · GROW", 800, 985);
@@ -2044,7 +2045,7 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
     context.font = "24px Arial";
     const achievementLines = [
       "For completing 100 consecutive days of the",
-      "Innovative Science 2 Daily Streak Challenge",
+      "Innovative Science Daily Streak Challenge",
       "with dedication, consistency, and a commitment to learning.",
     ];
     achievementLines.forEach((line, lineIndex) => {
@@ -2064,7 +2065,7 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
     context.font = "18px Arial";
     context.fillText("Authorized Signature", 1255, 820);
     context.font = "bold 18px Arial";
-    context.fillText("Innovative Science 2", 1255, 850);
+    context.fillText("Innovative Science", 1255, 850);
     context.fillStyle = "#0f766e";
     context.font = "bold 18px Arial";
     context.fillText("LEARN · PRACTICE · GROW", 800, 980);
@@ -2525,7 +2526,7 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
                 <div className="text-center">
                   <img
                     src={logo}
-                    alt="Innovative Science 2"
+                    alt="Innovative Science"
                     className="mx-auto h-14 w-14 object-contain"
                   />
                   <p className="mt-2 text-[10px] font-black uppercase tracking-[0.22em] text-amber-700">
@@ -2562,7 +2563,7 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
                     <span className="mx-auto block w-[110px] border-t border-slate-400 pt-1">
                       Authorized Signature
                     </span>
-                    <strong>Innovative Science 2</strong>
+                    <strong>Innovative Science</strong>
                   </span>
                 </div>
                 {!canDownloadCertificate && (

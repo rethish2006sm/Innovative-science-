@@ -20,12 +20,12 @@ const QUICK_TOPICS = [
   {
     label: "Concept Doubt",
     icon: BookOpen,
-    msg: "Hello Rethish Sir, I have a concept doubt in Innovative Science 2.",
+    msg: "Hello Rethish Sir, I have a concept doubt in Innovative Science.",
   },
   {
     label: "PYQ Help",
     icon: HelpCircle,
-    msg: "Hello Rethish Sir, I need help with a practice question in Innovative Science 2.",
+    msg: "Hello Rethish Sir, I need help with a practice question in Innovative Science.",
   },
   {
     label: "Batch Query",
@@ -36,7 +36,7 @@ const QUICK_TOPICS = [
 
 const getWaUrl = (msg) =>
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-    msg || "Hello Rethish Sir, I need help with Innovative Science 2.",
+    msg || "Hello Rethish Sir, I need help with Innovative Science.",
   )}`;
 
 const EASE = [0.22, 1, 0.36, 1];
