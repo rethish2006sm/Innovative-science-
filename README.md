@@ -1,6 +1,6 @@
-# Innovative Abhyas
+# Innovative Science
 
-Innovative Abhyas is a full-stack science learning platform built for Class 10 students. It combines chapter browsing, objective practice, custom tests, progress tracking, leaderboards, class boards, feedback tools, and admin management in one place.
+Innovative Science is a full-stack science learning platform built for Class 10 students. It combines chapter browsing, objective practice, custom tests, progress tracking, leaderboards, class boards, feedback tools, and admin management in one place.
 
 The app is designed to help students move from reading to practice to measurable improvement. It also gives teachers and admins the tools to manage content, class groups, notices, student reports, and shared study material.
 
@@ -407,8 +407,6 @@ The backend serves the built frontend from `frontend/dist` when the build exists
 - Some admin and test-builder screens are protected and redirect or show a sign-in prompt if the user is not authenticated.
 
 ## Suggested Next Steps
-
-If you want, I can also:
 
 1. Add a shorter `frontend/README.md` that points to this root README.
 2. Add a polished badge section and screenshots placeholder.
