@@ -83,10 +83,6 @@ const battleRoomPlayerSchema = {
     type: Boolean,
     default: false,
   },
-  returnedToLobby: {
-    type: Boolean,
-    default: false,
-  },
   connected: {
     type: Boolean,
     default: true,
@@ -239,7 +235,7 @@ const battleRoomSchema = new (require('mongoose').Schema)(
     },
     status: {
       type: String,
-      enum: ['lobby', 'active', 'finished', 'expired'],
+      enum: ['lobby', 'starting', 'active', 'finished', 'expired'],
       default: 'lobby',
       index: true,
     },
@@ -560,14 +556,6 @@ const battleRoomView = (room, viewerUserId = '') => {
 
 const battleRoomViewForUser = (room, viewerUserId = '') => {
   const view = battleRoomView(room, viewerUserId)
-  const player = (room.players || []).find((entry) => String(entry.userId) === String(viewerUserId))
-  if (room.status === 'finished' && player?.returnedToLobby) {
-    view.status = 'lobby'
-    view.startedAt = null
-    view.finishedAt = null
-    view.cleanupAt = null
-    view.battleSummary = null
-  }
   return view
 }
 
@@ -1050,6 +1038,16 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
     },
   })
 
+  const emitFriendDataUpdate = (userIds, reason) => {
+    ;[...new Set(userIds.filter(Boolean).map((id) => String(id)))].forEach((userId) => {
+      io.to(`battle-user:${userId}`).emit('battle:friend-data-update', {
+        userId,
+        reason,
+        updatedAt: Date.now(),
+      })
+    })
+  }
+
   const verifyUserFromSocket = async (socket) => {
     const token = String(socket.handshake.auth?.token || socket.handshake.query?.token || '')
     if (!token) {
@@ -1344,8 +1342,10 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
       const request = updatedTarget.friendRequests[updatedTarget.friendRequests.length - 1]
       io.to(`battle-user:${String(target._id)}`).emit('battle:friend-request', {
         id: String(request._id),
+        createdAt: request.createdAt,
         sender: { id: String(req.user._id), name: sender?.name || req.user.name || 'Student', gameId: req.user.gameId || '' },
       })
+      emitFriendDataUpdate([req.user._id, target._id], 'request-sent')
       res.status(201).json({ message: `Friend request sent to ${target.name}.` })
     } catch (error) {
       res.status(500).json({ message: 'Could not send friend request.' })
@@ -1373,6 +1373,7 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
         userId: String(req.user._id),
         name: user?.name || req.user.name || 'Student',
       })
+      emitFriendDataUpdate([req.user._id, request.senderId], action === 'accepted' ? 'request-accepted' : 'request-rejected')
       res.json({ message: action === 'accepted' ? `${sender?.name || 'Student'} is now your friend.` : 'Friend request declined.', action })
     } catch (error) {
       res.status(500).json({ message: 'Could not update friend request.' })
@@ -1395,6 +1396,7 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
         models.User.updateOne({ _id: req.user._id }, { $addToSet: { friendIds: friend._id } }),
         models.User.updateOne({ _id: friend._id }, { $addToSet: { friendIds: req.user._id } }),
       ])
+      emitFriendDataUpdate([req.user._id, friend._id], 'friend-added')
       res.json({ message: `${friend.name} is now your friend.` })
     } catch (error) {
       res.status(500).json({ message: 'Could not add this friend.' })
@@ -1413,6 +1415,7 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
         models.User.updateOne({ _id: req.user._id }, { $pull: { friendIds: friendId } }),
         models.User.updateOne({ _id: friendId }, { $pull: { friendIds: req.user._id } }),
       ])
+      emitFriendDataUpdate([req.user._id, friendId], 'friend-removed')
       res.json({ message: `${friend.name} was removed from your friends.` })
     } catch (error) {
       res.status(500).json({ message: 'Could not remove this friend.' })
@@ -1659,8 +1662,7 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
         return res.status(403).json({ message: 'Only the room creator can edit the lobby settings.' })
       }
 
-      const creator = (room.players || []).find((entry) => String(entry.userId) === String(req.user._id))
-      if (room.status !== 'lobby' && !(room.status === 'finished' && creator?.returnedToLobby)) {
+      if (room.status !== 'lobby') {
         return res.status(409).json({ message: 'Room settings can only be edited before the battle starts.' })
       }
 
@@ -1732,64 +1734,6 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
     }
   })
 
-  app.post('/api/battle-mode/rooms/:code/replay', authRequired, async (req, res) => {
-    try {
-      const room = await BattleRoom.findOne({ code: safeUpper(req.params.code) })
-      if (!room) {
-        return res.status(404).json({ message: 'Battle room not found.' })
-      }
-
-      const player = (room.players || []).find((item) => String(item.userId) === String(req.user._id))
-      if (!player) {
-        return res.status(403).json({ message: 'You are not part of this room.' })
-      }
-
-      if (!['finished', 'lobby'].includes(room.status)) {
-        return res.status(409).json({ message: 'The battle must be finished before returning to the lobby.' })
-      }
-
-      if (room.status === 'finished') {
-        player.returnedToLobby = true
-        player.ready = false
-        player.connected = true
-        if (room.players.every((entry) => entry.returnedToLobby)) {
-          room.status = 'lobby'
-          room.questions = []
-          room.currentQuestionIndex = 0
-          room.questionStartedAt = null
-          room.questionEndsAt = null
-          room.startedAt = null
-          room.finishedAt = null
-          room.cleanupAt = null
-          room.battleSummary = undefined
-          room.codeExpiresAt = new Date(Date.now() + DEFAULT_CODE_TTL_MS)
-          room.players.forEach((entry) => {
-            entry.returnedToLobby = false
-            entry.ready = false
-            entry.connected = true
-            entry.answers = []
-            entry.score = 0
-            entry.correctCount = 0
-            entry.wrongCount = 0
-            entry.skippedCount = 0
-            entry.streak = 0
-            entry.highestStreak = 0
-            entry.fastestAnswerMs = null
-            entry.updatedAt = new Date()
-          })
-        }
-        room.lastActivityAt = new Date()
-        await room.save()
-      }
-
-      const roomView = battleRoomViewForUser(room, String(req.user._id))
-
-      res.json({ room: roomView })
-    } catch (error) {
-      res.status(500).json({ message: error.message || 'Could not reopen the battle lobby.' })
-    }
-  })
-
   app.post('/api/battle-mode/rooms/:code/start', authRequired, async (req, res) => {
     try {
       const room = await BattleRoom.findOne({ code: safeUpper(req.params.code) })
@@ -1814,10 +1758,10 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
       }
 
       room.questions = await chooseQuestions({ room, models })
-      room.status = 'active'
-      room.startedAt = new Date()
-      room.questionStartedAt = new Date()
-      room.questionEndsAt = new Date(Date.now() + safeNumber(room.questions[0]?.questionTimeSeconds, DEFAULT_QUESTION_TIME_SECONDS) * 1000)
+      room.status = 'starting'
+      room.startedAt = null
+      room.questionStartedAt = null
+      room.questionEndsAt = null
       room.currentQuestionIndex = 0
       room.lastActivityAt = new Date()
       room.players.forEach((player) => {
@@ -1836,6 +1780,31 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
 
       io.to(room.code).emit('battle:room-update', {
         room: battleRoomView(room, String(req.user._id)),
+        reason: 'starting',
+      })
+
+      res.json({ room: battleRoomView(room, String(req.user._id)) })
+    } catch (error) {
+      res.status(500).json({ message: error.message || 'Could not start battle.' })
+    }
+  })
+
+  app.post('/api/battle-mode/rooms/:code/begin', authRequired, async (req, res) => {
+    try {
+      const room = await BattleRoom.findOne({ code: safeUpper(req.params.code) })
+      if (!room) return res.status(404).json({ message: 'Battle room not found.' })
+      if (String(room.createdBy) !== String(req.user._id)) return res.status(403).json({ message: 'Only the room creator can begin the battle.' })
+      if (room.status !== 'starting') return res.status(409).json({ message: 'This battle is not waiting to begin.' })
+
+      room.status = 'active'
+      room.startedAt = new Date()
+      room.questionStartedAt = new Date()
+      room.questionEndsAt = new Date(Date.now() + safeNumber(room.questions[0]?.questionTimeSeconds, DEFAULT_QUESTION_TIME_SECONDS) * 1000)
+      room.lastActivityAt = new Date()
+      await room.save()
+
+      io.to(room.code).emit('battle:room-update', {
+        room: battleRoomView(room, String(req.user._id)),
         reason: 'started',
       })
       io.to(room.code).emit('battle:question-update', {
@@ -1845,7 +1814,7 @@ const initBattleMode = ({ app, server, io: sharedIo, mongoose, models, authRequi
 
       res.json({ room: battleRoomView(room, String(req.user._id)) })
     } catch (error) {
-      res.status(500).json({ message: error.message || 'Could not start battle.' })
+      res.status(500).json({ message: error.message || 'Could not begin battle.' })
     }
   })
 

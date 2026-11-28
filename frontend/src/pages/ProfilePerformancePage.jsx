@@ -1495,7 +1495,7 @@ const ProfilePerformancePage = () => {
             <Heading
               icon={Award}
               title="Smart Learning Insights"
-              description="Automatically generated from your actual performance records. No AI required."
+              description="Automatically generated from your actual performance records."
             />
 
             <div className="mt-5 space-y-3">

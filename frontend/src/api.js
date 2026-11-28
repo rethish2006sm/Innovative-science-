@@ -1,4 +1,4 @@
-import { clearAuth, getStoredAuth } from './authStorage'
+import { clearAuth, getStoredAuth, saveBannedUser } from './authStorage'
 import { getActiveScience } from './science'
 import { firebaseAuth } from './firebase'
 import { signOut } from 'firebase/auth'
@@ -115,6 +115,12 @@ export const apiRequest = async (path, options = {}) => {
     const data = isJson ? await response.json() : null
 
     if (!response.ok) {
+      if (response.status === 403 && data?.code === 'USER_BANNED') {
+        saveBannedUser(data.ban || {})
+        clearAuth()
+        signOut(firebaseAuth).catch(() => {})
+        if (typeof window !== 'undefined' && window.location.pathname !== '/you-are-banned') window.location.assign('/you-are-banned')
+      }
       const deletedFirebaseAccount = response.status === 410 && path === '/api/auth/firebase'
       if (response.status === 401 || deletedFirebaseAccount) {
         clearAuth()

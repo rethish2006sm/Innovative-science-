@@ -6,10 +6,10 @@ self.addEventListener('push', (event) => {
     data = { body: event.data?.text() || 'You have a new update.' }
   }
 
-  event.waitUntil(self.registration.showNotification(data.title || 'Innovative Science 2', {
+  event.waitUntil(self.registration.showNotification(data.title || 'Innovative Science', {
     body: data.body || 'You have a new learning update.',
-    icon: '/logo.svg',
-    badge: '/logo.svg',
+    icon: '/innovativesciencelogo.png',
+    badge: '/innovativesciencelogo.png',
     tag: data.tag || 'innovative-science-update',
     data: { url: data.url || '/' },
   }))

@@ -177,7 +177,21 @@ export const AuthProvider = ({ children }) => {
       throw new Error(message)
     }
   }
-  const completeProfile = (profile) => syncBackendSession(firebaseAuth.currentUser, profile)
+  const completeProfile = async (profile) => {
+    if (firebaseAuth.currentUser) {
+      return syncBackendSession(firebaseAuth.currentUser, profile)
+    }
+
+    const data = await apiRequest('/api/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(profile),
+    })
+    const storedAuth = getStoredAuth()
+    if (storedAuth?.token && data?.user) {
+      saveAuth({ token: storedAuth.token, user: data.user, provider: storedAuth.provider || 'legacy' })
+    }
+    return data?.user || null
+  }
   const changeEmail = useCallback(async (newEmail, currentPassword = '') => {
     const firebaseUser = firebaseAuth.currentUser
     const normalizedEmail = String(newEmail || '').trim().toLowerCase()

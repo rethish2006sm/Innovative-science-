@@ -31,6 +31,7 @@ import { createBattleSocket } from '../lib/battleSocket'
 import { clearBattleSession, getBattleSession, saveBattleSession } from '../lib/battleSession'
 import BattleResultsPage from './BattleResultsPage'
 import BattleNavbar from '../components/BattleNavbar'
+import BattleStartAnimation from '../components/BattleStartAnimation'
 
 const reactionChoices = ['🔥', '😂', '😎', '😱', '💪', '👏', '❤️', '🤣', '🚀', '🎯', '🧠']
 const battleQuestionCounts = [10, 15, 20, 25]
@@ -156,14 +157,20 @@ const BattleRoomPage = () => {
   const [answerFeedback, setAnswerFeedback] = useState(null)
   const [roomAction, setRoomAction] = useState('')
   const [lobbyReminder, setLobbyReminder] = useState('')
+  const [battleStartRoom, setBattleStartRoom] = useState(null)
   const [incomingInvite, setIncomingInvite] = useState(null)
   const [isHeaderSettingsOpen, setIsHeaderSettingsOpen] = useState(false)
   const [voiceEnabled, setVoiceEnabled] = useState(false)
   const [voiceError, setVoiceError] = useState('')
-  const [resultsLockedUntil, setResultsLockedUntil] = useState(0)
   const answerFeedbackTimerRef = useRef(null)
   const lobbyReminderTimerRef = useRef(null)
   const lastFeedbackKeyRef = useRef('')
+  const roomStatusRef = useRef('')
+  const battleStartRoomRef = useRef(null)
+
+  useEffect(() => {
+    roomStatusRef.current = room?.status || ''
+  }, [room?.status])
 
   const activeBattle = room?.status === 'active'
   const currentQuestion = room?.currentQuestion || null
@@ -193,8 +200,6 @@ const BattleRoomPage = () => {
   const selfPlayer = room?.players?.find((player) => player.isSelf) || null
   const alreadyAnswered = Boolean(selfPlayer?.answeredQuestions?.some((answer) => answer.questionIndex === room?.currentQuestionIndex - 1))
   const canAnswer = socketState === 'connected' && room?.status === 'active' && currentQuestion && selectedAnswer === null && !alreadyAnswered && currentQuestionTimeLeft > 0
-  const resultsLocked = visibleStage === 'results' && resultsLockedUntil > now
-  const resultsSeconds = resultsLocked ? Math.max(1, Math.ceil((resultsLockedUntil - now) / 1000)) : 0
 
   const closeVoicePeer = (remoteUserId) => {
     const peer = voicePeersRef.current.get(String(remoteUserId))
@@ -379,6 +384,11 @@ const BattleRoomPage = () => {
           route: nextRoom.status === 'active' ? 'arena' : nextRoom.status === 'finished' ? 'results' : 'lobby',
         })
 
+        if (nextRoom.status === 'starting') {
+          battleStartRoomRef.current = nextRoom
+          setBattleStartRoom(nextRoom)
+        }
+
         if (nextRoom.status === 'active' && stage !== 'arena') {
           navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
         }
@@ -421,8 +431,10 @@ const BattleRoomPage = () => {
       setSocketState('offline')
     })
 
-    socket.on('connect_error', () => {
+    socket.on('connect_error', (error) => {
       setSocketState('offline')
+      setToast(error?.message || 'Live battle connection failed. Retrying...')
+      window.setTimeout(() => setToast(''), 2600)
     })
 
     socket.io.on('reconnect_attempt', () => {
@@ -477,6 +489,7 @@ const BattleRoomPage = () => {
 
     socket.on('battle:room-update', (payload) => {
       const nextRoom = normalizeRoom(payload?.room || {}, auth.user.id)
+      const wasLobby = roomStatusRef.current === 'lobby'
       if (nextRoom.status === 'lobby' && stage === 'results') {
         return
       }
@@ -488,8 +501,18 @@ const BattleRoomPage = () => {
         route: nextRoom.status === 'active' ? 'arena' : nextRoom.status === 'finished' ? 'results' : 'lobby',
       })
 
+      if (nextRoom.status === 'starting' && !battleStartRoomRef.current) {
+        battleStartRoomRef.current = nextRoom
+        setBattleStartRoom(nextRoom)
+      }
+
       if (nextRoom.status === 'active' && stage !== 'arena') {
-        navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+        if (wasLobby && !battleStartRoomRef.current) {
+          battleStartRoomRef.current = nextRoom
+          setBattleStartRoom(nextRoom)
+        } else if (!battleStartRoomRef.current) {
+          navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+        }
       }
 
       if (nextRoom.status === 'finished' && stage !== 'results') {
@@ -548,7 +571,12 @@ const BattleRoomPage = () => {
         route: 'arena',
       })
       if (stage !== 'arena' && nextRoom.status === 'active') {
-        navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+        if (roomStatusRef.current === 'lobby' && !battleStartRoomRef.current) {
+          battleStartRoomRef.current = nextRoom
+          setBattleStartRoom(nextRoom)
+        } else if (!battleStartRoomRef.current) {
+          navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+        }
       }
     })
 
@@ -639,7 +667,7 @@ const BattleRoomPage = () => {
   }, [auth?.token, auth?.user?.id, navigate, room?.code, stage])
 
   useEffect(() => {
-    if (!activeBattle && !resultsLocked) {
+    if (!activeBattle) {
       return undefined
     }
 
@@ -661,7 +689,7 @@ const BattleRoomPage = () => {
       window.removeEventListener('beforeunload', beforeUnload)
       window.removeEventListener('popstate', trapBack)
     }
-  }, [activeBattle, resultsLocked])
+  }, [activeBattle])
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
@@ -747,8 +775,9 @@ const BattleRoomPage = () => {
           route: nextRoom.status === 'active' ? 'arena' : 'lobby',
         })
 
-        if (nextRoom.status === 'active') {
-          navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+        if (nextRoom.status === 'starting' || nextRoom.status === 'active') {
+          battleStartRoomRef.current = nextRoom
+          setBattleStartRoom(nextRoom)
         }
       })
       .catch((err) => {
@@ -875,35 +904,10 @@ const BattleRoomPage = () => {
     navigate('/')
   }
 
-  const returnToBattleLobby = () => {
-    apiRequest(`/api/battle-mode/rooms/${roomCode}/replay`, { method: 'POST' })
-      .then((data) => {
-        clearBattleSession()
-        saveBattleSession({
-          roomCode: data.room.code,
-          roomId: data.room.id,
-          status: 'lobby',
-          route: 'lobby',
-        })
-        navigate(`/battle-mode/room/${data.room.code}/lobby`, { replace: true })
-      })
-      .catch((error) => {
-        setToast(error.message || 'Could not reopen the battle lobby.')
-        window.setTimeout(() => setToast(''), 2600)
-      })
+  const returnToBattleHome = () => {
+    clearBattleSession()
+    navigate('/battle-mode', { replace: true })
   }
-
-  useEffect(() => {
-    if (visibleStage !== 'results' || !room?.finishedAt) {
-      setResultsLockedUntil(0)
-      return undefined
-    }
-
-    const unlockAt = Date.now() + 10_000
-    setResultsLockedUntil(unlockAt)
-    const redirectTimer = window.setTimeout(() => returnToBattleLobby(), 10_000)
-    return () => window.clearTimeout(redirectTimer)
-  }, [visibleStage, room?.finishedAt, room?.code])
 
   if (!auth?.token) {
     return null
@@ -944,7 +948,6 @@ const BattleRoomPage = () => {
               <button
                 type="button"
                 onClick={leaveToHome}
-                disabled={resultsLocked}
                 className="grid h-9 w-9 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label="Return home"
               >
@@ -962,7 +965,6 @@ const BattleRoomPage = () => {
               <button
                 type="button"
                 onClick={() => setIsHeaderSettingsOpen(true)}
-                disabled={resultsLocked}
                 className="group flex min-w-[4.8rem] shrink-0 flex-col items-center justify-center rounded-xl border border-orange-200 bg-orange-50 px-2 py-1.5 text-orange-600 shadow-[0_5px_14px_rgba(255,105,0,0.1)] transition duration-200 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-100 hover:shadow-[0_8px_20px_rgba(255,105,0,0.2)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-40"
                 aria-label={isCreator && room.status === 'lobby' ? 'Edit room settings' : 'View room settings'}
                 title={isCreator && room.status === 'lobby' ? 'Edit room settings' : 'View room settings'}
@@ -986,7 +988,45 @@ const BattleRoomPage = () => {
 
         {visibleStage === 'lobby' && <LobbyStage room={room} isCreator={isCreator} allReady={allReady} onReady={sendReady} onStart={startBattle} onReaction={sendReaction} onSendMessage={sendChat} onSendReadyReminder={sendReadyReminder} onLeaveLobby={leaveLobby} onDeleteLobby={deleteLobby} onSaveSettings={saveLobbySettings} onInviteFriend={sendRoomInvite} roomAction={roomAction} />}
         {visibleStage === 'arena' && <ArenaStage room={room} currentQuestion={currentQuestion} selectedAnswer={selectedAnswer} answerFeedback={answerFeedback} canAnswer={canAnswer} currentQuestionTimeLeft={currentQuestionTimeLeft} currentQuestionProgress={currentQuestionProgress} socketState={socketState} onAnswer={submitAnswer} reactions={reactionChoices} onReaction={sendReaction} onSendMessage={sendChat} />}
-        {visibleStage === 'results' && <BattleResultsPage room={room} returnToLobby={returnToBattleLobby} resultLocked={resultsLocked} resultSeconds={resultsSeconds} />}
+        {visibleStage === 'results' && <BattleResultsPage room={room} returnToBattleHome={returnToBattleHome} />}
+
+        {battleStartRoom && <BattleStartAnimation
+          room={battleStartRoom}
+          onComplete={async () => {
+            if (!isCreator) {
+              battleStartRoomRef.current = null
+              setBattleStartRoom(null)
+              saveBattleSession({
+                roomCode: battleStartRoom.code,
+                roomId: battleStartRoom.id,
+                status: 'active',
+                route: 'arena',
+              })
+              navigate(`/battle-mode/room/${battleStartRoom.code}/arena`, { replace: true })
+              return
+            }
+
+            try {
+              const data = await apiRequest(`/api/battle-mode/rooms/${battleStartRoom.code}/begin`, { method: 'POST' })
+              const nextRoom = normalizeRoom(data.room || {}, auth.user.id)
+              battleStartRoomRef.current = null
+              setRoom(nextRoom)
+              setBattleStartRoom(null)
+              saveBattleSession({
+                roomCode: nextRoom.code,
+                roomId: nextRoom.id,
+                status: nextRoom.status,
+                route: 'arena',
+              })
+              navigate(`/battle-mode/room/${nextRoom.code}/arena`, { replace: true })
+            } catch (error) {
+              battleStartRoomRef.current = null
+              setBattleStartRoom(null)
+              setToast(error.message || 'Could not begin the battle.')
+              window.setTimeout(() => setToast(''), 2600)
+            }
+          }}
+        />}
 
         <BattleInvitePrompt invite={incomingInvite} onRespond={respondToRoomInvite} />
 
@@ -1131,13 +1171,19 @@ const LobbyStage = ({ room, isCreator, allReady, onReady, onStart, onReaction, o
       const ids = event.detail?.userIds || []
       setFriends((current) => current.map((friend) => ({ ...friend, online: ids.includes(String(friend.id)) })))
     }
+    const handleFriendDataUpdate = () => loadFriends()
+    const handleFriendRequestStatus = () => loadFriends()
     window.addEventListener('innovative-science-battle-presence-updated', handlePresence)
     window.addEventListener('innovative-science-battle-presence-snapshot', handleSnapshot)
+    window.addEventListener('innovative-science-battle-friend-data-updated', handleFriendDataUpdate)
+    window.addEventListener('innovative-science-battle-friend-request-status', handleFriendRequestStatus)
     return () => {
       cancelled = true
       window.clearInterval(refreshTimer)
       window.removeEventListener('innovative-science-battle-presence-updated', handlePresence)
       window.removeEventListener('innovative-science-battle-presence-snapshot', handleSnapshot)
+      window.removeEventListener('innovative-science-battle-friend-data-updated', handleFriendDataUpdate)
+      window.removeEventListener('innovative-science-battle-friend-request-status', handleFriendRequestStatus)
     }
   }, [room.code])
 
@@ -1426,7 +1472,7 @@ const LobbyStage = ({ room, isCreator, allReady, onReady, onStart, onReaction, o
                 <button type="button" onClick={() => setIsFriendsOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-orange-50 text-orange-600" aria-label="Close friend list"><X className="h-5 w-5" /></button>
               </div>
               <div className="mt-4 grid max-h-[min(55vh,24rem)] gap-2 overflow-y-auto">
-                {friends.length ? friends.map((friend) => {
+                {friends.length ? [...friends].sort((a, b) => Number(b.online) - Number(a.online)).map((friend) => {
                   const inviteState = inviteStates[friend.id]
                   const battleStatus = friend.battleStatus || 'available'
                   const statusLabel = battleStatus === 'active'
@@ -1443,7 +1489,7 @@ const LobbyStage = ({ room, isCreator, allReady, onReady, onStart, onReaction, o
                     <button type="button" onClick={() => inviteFriend(friend)} disabled={!canInvite} className="grid h-8 w-8 place-items-center rounded-full bg-orange-500 text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400" aria-label={canInvite ? `Invite ${friend.name}` : `${friend.name} is ${statusLabel.toLowerCase()}`} title={canInvite ? `Invite ${friend.name}` : statusLabel}><Plus className="h-4 w-4" /></button>
                     {inviteState && <span className="hidden text-[9px] font-black uppercase tracking-wider text-orange-600 sm:inline">{inviteState}</span>}
                   </div>
-                }) : <p className="rounded-2xl bg-orange-50 p-4 text-center text-sm font-bold text-slate-500">No friends found.</p>}
+                }) : <p className="rounded-2xl bg-orange-50 p-4 text-center text-sm font-bold text-slate-500">No friends found. Add friends first to invite them.</p>}
               </div>
             </motion.div>
           </div>

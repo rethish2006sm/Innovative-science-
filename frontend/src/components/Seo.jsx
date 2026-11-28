@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 const SITE_NAME = 'Innovative Science'
 const DEFAULT_DESCRIPTION =
   'Innovative Science is a science learning platform for chapter practice, objective questions, tests, progress tracking, and student rankings.'
-const DEFAULT_IMAGE = '/logo.svg'
+const DEFAULT_IMAGE = '/innovativesciencelogo.png'
 
 const ensureMetaTag = (selector, attributes) => {
   let tag = document.head.querySelector(selector)

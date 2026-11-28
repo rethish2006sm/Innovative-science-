@@ -2168,6 +2168,18 @@ const Adminpage = ({ initialTab = 'students' }) => {
               analysis
             </Link>
             <Link
+              to="/admin/student-details"
+              className="rounded-full border border-violet-200 bg-violet-50 px-5 py-3 text-sm font-black text-violet-700 transition hover:bg-violet-100"
+            >
+              student details
+            </Link>
+            <Link
+              to="/admin/banned-users"
+              className="rounded-full border border-red-200 bg-red-50 px-5 py-3 text-sm font-black text-red-700 transition hover:bg-red-100"
+            >
+              banned users
+            </Link>
+            <Link
               to="/admin/class-materials"
               className="rounded-full border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-black text-emerald-700 transition hover:bg-emerald-100"
             >

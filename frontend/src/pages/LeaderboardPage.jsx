@@ -326,9 +326,7 @@ const ArenaHero = memo(({ count, highest, myRank, loading, topStudents }) => {
               </span>
             </div>
 
-            <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-              Competitive Arena / 001
-            </span>
+            
           </motion.div>
 
           <HeroHeadline />
@@ -350,7 +348,7 @@ const ArenaHero = memo(({ count, highest, myRank, loading, topStudents }) => {
               href="#rankings"
               className="group inline-flex h-12 items-center gap-3 rounded-full bg-slate-950 px-6 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition-colors hover:bg-orange-600 hover:shadow-orange-500/25"
             >
-              Explore arena
+              Explore Leaderboard
               <ArrowRight
                 size={17}
                 className="transition-transform group-hover:translate-x-1"
@@ -436,7 +434,7 @@ const ArenaHero = memo(({ count, highest, myRank, loading, topStudents }) => {
             </motion.div>
 
             <p className="text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">
-              Arena leader
+              Champion's
             </p>
 
             <p className="mt-2 text-4xl font-black tracking-tight text-slate-950">
@@ -659,7 +657,7 @@ const ChampionsPodium = memo(({ rows }) => {
         </div>
 
         <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
-          Live arena standings
+          Live Leaderboad
         </span>
       </div>
 
@@ -843,7 +841,7 @@ const CompetitionRow = memo(
 
               <p className="hidden">
                 {student.className || "No class"}
-                {first && " · Arena Leader"}
+                {first && " ·Leader"}
               </p>
             </div>
           </div>
@@ -1271,17 +1269,17 @@ const LeaderboardPage = () => {
                 </div>
 
                 <h2 className="mt-3 text-3xl font-black tracking-[-0.05em] text-slate-950 sm:text-4xl">
-                  The Arena.
-                  <span className="ml-2 text-slate-300">/ Rankings</span>
+                  
+                  <span className="ml-2 text-slate-950"># Rankings</span>
                 </h2>
 
                 <p className="mt-2 text-xs text-slate-500 sm:text-sm">
-                  One arena. Twenty positions. One goal: reach the top.
+                  One Step. One Challenge. One Victory.
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <div className="flex h-11 w-full rounded-full border border-slate-200 bg-white p-1 shadow-sm sm:w-auto">
+                {canViewClassLeaderboard && <div className="flex h-11 w-full rounded-full border border-slate-200 bg-white p-1 shadow-sm sm:w-auto">
                   {[
                     { id: "all", label: "Global" },
                     { id: "class", label: "My Class" },
@@ -1315,7 +1313,7 @@ const LeaderboardPage = () => {
                       <span className="relative z-10">{item.label}</span>
                     </button>
                   ))}
-                </div>
+                </div>}
 
                 <button
                   onClick={() => setRefreshTick((value) => value + 1)}

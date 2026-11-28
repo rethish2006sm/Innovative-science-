@@ -1286,7 +1286,7 @@ const Homepage = () => {
                 </motion.div>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-1.5 rounded-2xl bg-slate-100 p-1 sm:mt-5 sm:rounded-full">
+              {canViewClassLeaderboard && <div className="mt-3 flex flex-wrap gap-1.5 rounded-2xl bg-slate-100 p-1 sm:mt-5 sm:rounded-full">
                 <button
                   onClick={() => setLeaderboardScope("all")}
                   className={`flex-1 rounded-xl px-4 py-2.5 text-xs font-black uppercase tracking-widest transition-[background-color,color,box-shadow] sm:rounded-full ${
@@ -1318,7 +1318,7 @@ const Homepage = () => {
                 >
                   By Class
                 </button>
-              </div>
+              </div>}
 
               <AnimatePresence mode="wait">
                 {leaderboardScope === "class" && (

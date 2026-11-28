@@ -19,7 +19,7 @@ import { assetUrl } from "../api";
    Cinematic / Responsive / Mobile Optimized
    ========================================================================== */
 
-const BattleResultsPage = ({ room, returnToLobby, resultLocked = false, resultSeconds = 0 }) => {
+const BattleResultsPage = ({ room, returnToBattleHome }) => {
   const [visible, setVisible] = useState(false);
   const [showAllPlayers, setShowAllPlayers] = useState(false);
   const [celebration, setCelebration] = useState(false);
@@ -966,8 +966,7 @@ const BattleResultsPage = ({ room, returnToLobby, resultLocked = false, resultSe
 
             <button
               type="button"
-              onClick={returnToLobby}
-              disabled={resultLocked}
+              onClick={returnToBattleHome}
               className="
                 group relative flex w-full
                 items-center justify-between
@@ -978,7 +977,6 @@ const BattleResultsPage = ({ room, returnToLobby, resultLocked = false, resultSe
                 text-left text-white
                 shadow-xl shadow-orange-300/50
                 transition-all duration-500
-                disabled:cursor-not-allowed disabled:opacity-60
                 hover:-translate-y-1
                 hover:shadow-2xl
                 focus:outline-none
@@ -1024,11 +1022,11 @@ const BattleResultsPage = ({ room, returnToLobby, resultLocked = false, resultSe
 
                 <div>
                   <p className="text-xs font-black sm:text-sm">
-                    {resultLocked ? `Lobby opens in ${resultSeconds}s` : 'Return to lobby'}
+                    Return to Battle Mode home
                   </p>
 
                   <p className="mt-0.5 text-[9px] font-bold text-slate-400">
-                    Start or join another battle
+                    Choose another battle from the arena home
                   </p>
                 </div>
               </div>
@@ -1043,6 +1041,7 @@ const BattleResultsPage = ({ room, returnToLobby, resultLocked = false, resultSe
                 "
               />
             </button>
+
           </div>
         </div>
       </div>

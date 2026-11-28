@@ -188,7 +188,7 @@ const features = [
     icon: BookOpen,
     title: "Chapter-based learning",
     description:
-      "Explore Science 2 chapters, study individual topics, read learning material and continue practising from where you left off.",
+      "Explore Science chapters, study individual topics, read learning material and continue practising from where you left off.",
     tag: "LEARN",
     color: "orange",
   },
@@ -251,7 +251,7 @@ const features = [
     icon: FileText,
     title: "Previous Year Questions",
     description:
-      "Access previous year Science 2 question papers with year-wise browsing and month-wise paper organisation.",
+      "Access previous year Science question papers with year-wise browsing and month-wise paper organisation.",
     tag: "EXAM PREP",
     color: "purple",
   },
@@ -980,7 +980,7 @@ const FeaturesSection = () => {
               <span className="ab-gradient-text">to learn smarter.</span>
             </>
           }
-          description="Discover the tools and features designed to support your Science 2 learning journey, from your first question to your latest performance report."
+          description="Discover the tools and features designed to support your Science learning journey, from your first question to your latest performance report."
         />
 
         <Reveal

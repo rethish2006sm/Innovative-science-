@@ -17,4 +17,4 @@ Disallow: /battle-mode/create
 Disallow: /battle-mode/join
 Disallow: /battle-mode/room/
 
-Sitemap: https://innovativescience2.onrender.com/sitemap.xml
+Sitemap: https://innovativescience.onrender.com/sitemap.xml

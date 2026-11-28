@@ -1,0 +1,31 @@
+{
+  "name": "Innovative Science",
+  "short_name": "Innovative Science",
+  "description": "Science practice, tests, and progress tracking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/innovativesciencelogo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Open Innovative Science",
+      "short_name": "Open",
+      "url": "/",
+      "icons": [{ "src": "/innovativesciencelogo.png", "sizes": "512x512", "type": "image/png" }]
+    },
+    {
+      "name": "Battle Mode",
+      "short_name": "Battle",
+      "url": "/battle-mode",
+      "icons": [{ "src": "/innovativesciencelogo.png", "sizes": "512x512", "type": "image/png" }]
+    }
+  ]
+}

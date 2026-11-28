@@ -8,6 +8,7 @@ import DailyRewardsPopup from './components/DailyRewardsPopup'
 import LoadingState from './components/LoadingState'
 import SiteNoticeBanner from './components/SiteNoticeBanner'
 import Quickresponse from './components/Quickresponse'
+import SigninReminderModal from './components/SigninReminderModal'
 const Aboutpage = lazy(() => import('./pages/Aboutpage'))
 const ChapterWeightage = lazy(() => import('./pages/Chapter_weightage'))
 const Chapters = lazy(() => import('./pages/Chapters'))
@@ -16,6 +17,8 @@ const Contactpage = lazy(() => import('./pages/Contactpage'))
 const Correlation = lazy(() => import('./pages/Correlation'))
 const Diagrams = lazy(() => import('./pages/diagrams'))
 const Adminpage = lazy(() => import('./pages/Adminpage'))
+const StudentDetailsPage = lazy(() => import('./pages/StudentDetailsPage'))
+const BannedUsersPage = lazy(() => import('./pages/BannedUsersPage'))
 const AdminClassMaterialsPage = lazy(() => import('./pages/AdminClassMaterialsPage'))
 const AdminAnalysisPage = lazy(() => import('./pages/AdminAnalysisPage'))
 const AdminFeedbackPage = lazy(() => import('./pages/AdminFeedbackPage'))
@@ -24,9 +27,15 @@ const AddTheoryQuestion = lazy(() => import('./pages/AddTheoryQuestion'))
 const Classpage = lazy(() => import('./pages/Classpage'))
 const Feedbackpage = lazy(() => import('./pages/Feedbackpage'))
 const BattleModeHome = lazy(() => import('./pages/BattleModeHome'))
+// Warm the Battle Mode bundles while the app is idle so both cinematic screens
+// and their animation code are already in the browser cache before navigation.
+const battleWelcomePreload = import('./pages/BattleWelcomePage')
+const battleRoomPreload = import('./pages/BattleRoomPage')
+const battleStartAnimationPreload = import('./components/BattleStartAnimation')
+const BattleWelcomePage = lazy(() => battleWelcomePreload)
 const BattleCreatePage = lazy(() => import('./pages/BattleCreatePage'))
 const BattleJoinPage = lazy(() => import('./pages/BattleJoinPage'))
-const BattleRoomPage = lazy(() => import('./pages/BattleRoomPage'))
+const BattleRoomPage = lazy(() => battleRoomPreload)
 const Improvementpage = lazy(() => import('./pages/Improvementpage'))
 const Identifysymbol = lazy(() => import('./pages/Identifysymbol'))
 const Homepage = lazy(() => import('./pages/Homepage'))
@@ -47,7 +56,11 @@ const ProfilePerformancePage = lazy(() => import('./pages/ProfilePerformancePage
 const StudentPerformanceAnalyticsPage = lazy(() => import('./pages/StudentPerformanceAnalyticsPage'))
 const Signinpage = lazy(() => import('./pages/Signinpage'))
 const Signuppage = lazy(() => import('./pages/Signuppage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const CompleteProfilePage = lazy(() => import('./pages/CompleteProfilePage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const YouAreBannedPage = lazy(() => import('./pages/YouAreBannedPage'))
 const BattleProfilePage = lazy(() => import('./pages/BattleProfilePage'))
 const BattleRankPage = lazy(() => import('./pages/BattleRankPage'))
 const BattleHistoryPage = lazy(() => import('./pages/BattleHistoryPage'))
@@ -281,6 +294,20 @@ const getSeoFromPathname = (pathname) => {
     }
   }
 
+  if (normalizedPath === '/terms') {
+    return {
+      title: 'Terms & Conditions',
+      description: 'Terms and conditions for using Innovative Science.',
+    }
+  }
+
+  if (normalizedPath === '/privacy') {
+    return {
+      title: 'Privacy Policy',
+      description: 'Privacy policy for Innovative Science.',
+    }
+  }
+
   if (normalizedPath === '/test-builder') {
     return {
       title: 'Test Builder',
@@ -318,6 +345,7 @@ const ScrollToTop = () => {
 const hasCompleteProfile = (profile = {}) => Boolean(
   profile.name?.trim() &&
   /^\d{10}$/.test(profile.phoneNumber || '') &&
+  /(?=.*\d)^[A-Za-z0-9_]{6,14}$/.test(profile.gameId || '') &&
   profile.dateOfBirth &&
   profile.gender &&
   profile.bloodGroup &&
@@ -437,9 +465,32 @@ const AppLayout = () => {
   const isBattleRoute = pathname.startsWith('/battle-mode')
   const isDailyStreakRoute = pathname === '/daily-streak'
   const isDailyPracticeRoute = pathname === '/daily-streak/dailypractice'
+  const isTestBuilderRoute = pathname === '/test-builder'
   const showDailyRewards = Boolean(auth?.token && !auth?.user?.isAdmin && (pathname === '/' || isDailyStreakRoute))
   const isAuthRoute = pathname === '/signin' || pathname === '/signup'
+  const isPolicyOrBannedRoute = pathname === '/terms' || pathname === '/privacy' || pathname === '/you-are-banned'
+  const suppressSigninReminder = isPolicyOrBannedRoute || isDailyStreakRoute || isDailyPracticeRoute || isTestBuilderRoute
   const isWelcomeScreen = pathname === '/' && showWelcome
+  const isProfileCompletionRequired = Boolean(auth?.token && !auth?.user?.isAdmin && !hasCompleteProfile(auth.user))
+  const isCompleteProfileRoute = pathname === '/complete-profile'
+
+  useEffect(() => {
+    if (!isProfileCompletionRequired) return undefined
+    const lockHistory = () => window.history.pushState(null, '', window.location.href)
+    lockHistory()
+    window.addEventListener('popstate', lockHistory)
+    return () => window.removeEventListener('popstate', lockHistory)
+  }, [isProfileCompletionRequired])
+
+  useEffect(() => {
+    if (!pathname.startsWith('/battle-mode')) {
+      try {
+        window.sessionStorage.removeItem('innovative-science-battle-welcome-seen')
+      } catch {
+        // Ignore storage restrictions; the battle page will still work normally.
+      }
+    }
+  }, [pathname])
 
   useEffect(() => {
     if (pathname === '/' && freshVisitRef.current && !welcomeCompleted) {
@@ -448,7 +499,7 @@ const AppLayout = () => {
   }, [pathname, welcomeCompleted])
   const seo = getSeoFromPathname(pathname)
   const siteNoticeKey = siteNotice?.id ? `${siteNotice.id}:${siteNotice.updatedAt || ''}` : ''
-  const showSiteNotice = Boolean(siteNotice?.message && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && siteNoticeKey && dismissedNoticeKey !== siteNoticeKey)
+  const showSiteNotice = Boolean(siteNotice?.message && !isProfileCompletionRequired && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && !isTestBuilderRoute && siteNoticeKey && dismissedNoticeKey !== siteNoticeKey)
 
   useEffect(() => {
     if (!auth?.token) return undefined
@@ -606,6 +657,10 @@ const AppLayout = () => {
       window.dispatchEvent(new CustomEvent('innovative-science-battle-friend-request-status', { detail }))
     }
 
+    const dispatchFriendDataUpdate = (detail) => {
+      window.dispatchEvent(new CustomEvent('innovative-science-battle-friend-data-updated', { detail }))
+    }
+
     const respondToBattleInvite = (event) => {
       socket.emit('battle:room-invite-response', event.detail || {})
     }
@@ -668,6 +723,7 @@ const AppLayout = () => {
     socket.on('battle:room-invite-status', dispatchBattleInviteStatus)
     socket.on('battle:friend-request', dispatchFriendRequest)
     socket.on('battle:friend-request-status', dispatchFriendRequestStatus)
+    socket.on('battle:friend-data-update', dispatchFriendDataUpdate)
     window.addEventListener('innovative-science-progress-updated', refreshCurrentAuthUser)
     window.addEventListener('innovative-science-battle-invite-response', respondToBattleInvite)
 
@@ -682,6 +738,7 @@ const AppLayout = () => {
       socket.off('battle:room-invite-status', dispatchBattleInviteStatus)
       socket.off('battle:friend-request', dispatchFriendRequest)
       socket.off('battle:friend-request-status', dispatchFriendRequestStatus)
+      socket.off('battle:friend-data-update', dispatchFriendDataUpdate)
       window.removeEventListener('innovative-science-progress-updated', refreshCurrentAuthUser)
       window.removeEventListener('innovative-science-battle-invite-response', respondToBattleInvite)
       socket.disconnect()
@@ -689,7 +746,7 @@ const AppLayout = () => {
   }, [auth?.token])
 
   useEffect(() => {
-    if (auth?.token || isAuthRoute || isBattleRoute) {
+    if (auth?.token || isAuthRoute || isBattleRoute || suppressSigninReminder) {
       setShowSigninReminder(false)
       return undefined
     }
@@ -699,7 +756,7 @@ const AppLayout = () => {
     }, 15000)
 
     return () => window.clearInterval(timer)
-  }, [auth?.token, isAuthRoute, isBattleRoute, pathname])
+  }, [auth?.token, isAuthRoute, isBattleRoute, suppressSigninReminder, pathname])
 
   useEffect(() => {
     let active = true
@@ -827,8 +884,8 @@ const AppLayout = () => {
           <button type="button" onClick={() => { setGlobalFriendRequest(null); navigate('/battle-mode'); }} className="mt-3 h-9 w-full rounded-xl bg-slate-950 text-xs font-black text-white transition hover:bg-cyan-700">View request</button>
         </div>
       )}
-      {!isWelcomeScreen && !isObjectivePracticeRoute && !isBattleRoute && <Navbar />}
-      <div className={isWelcomeScreen || isObjectivePracticeRoute || isBattleRoute ? '' : 'pt-24'}>
+      {!isWelcomeScreen && !isProfileCompletionRequired && !isObjectivePracticeRoute && !isBattleRoute && <Navbar />}
+      <div className={isWelcomeScreen || isProfileCompletionRequired || isObjectivePracticeRoute || isBattleRoute ? '' : 'pt-24'}>
         {showSiteNotice && !isWelcomeScreen && (
           <SiteNoticeBanner
             message={siteNotice.message}
@@ -837,9 +894,9 @@ const AppLayout = () => {
             onClose={() => setDismissedNoticeKey(siteNoticeKey)}
           />
         )}
-        <main className={isWelcomeScreen ? 'min-h-screen w-full' : 'min-h-screen w-full bg-slate-50 text-slate-950'}>
+        <main className={isWelcomeScreen ? 'min-h-screen w-full' : isAuthRoute ? 'w-full bg-slate-50 text-slate-950' : 'min-h-screen w-full bg-slate-50 text-slate-950'}>
           <Suspense fallback={<PageLoading />}>
-          <Routes key={activeScience}>
+          {isProfileCompletionRequired && !isCompleteProfileRoute ? <Navigate to="/complete-profile?required=1" replace /> : <Routes key={activeScience}>
           <Route
             path="/"
             element={
@@ -858,7 +915,7 @@ const AppLayout = () => {
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/daily-streak" element={<ProtectedRoute><DailyStreakPage /></ProtectedRoute>} />
           <Route path="/daily-streak/dailypractice" element={<ProtectedRoute><DailyPracticePage /></ProtectedRoute>} />
-          <Route path="/battle-mode" element={<BattleProfileRequired><BattleModeHome /></BattleProfileRequired>} />
+          <Route path="/battle-mode" element={<BattleProfileRequired><BattleWelcomePage /></BattleProfileRequired>} />
           <Route path="/battle-mode/rank" element={<BattleProfileRequired><BattleRankPage /></BattleProfileRequired>} />
           <Route path="/battle-mode/history" element={<BattleProfileRequired><BattleHistoryPage /></BattleProfileRequired>} />
           <Route path="/battle-mode/profile" element={<ProtectedRoute><BattleProfilePage /></ProtectedRoute>} />
@@ -875,6 +932,8 @@ const AppLayout = () => {
             }
           />
           <Route path="/admin" element={<Adminpage />} />
+          <Route path="/admin/student-details" element={<StudentDetailsPage />} />
+          <Route path="/admin/banned-users" element={<BannedUsersPage />} />
           <Route path="/dashboard" element={<Adminpage />} />
           <Route path="/admin/students" element={<Adminpage initialTab="students" />} />
           <Route path="/admin/classes" element={<Adminpage initialTab="classes" />} />
@@ -928,13 +987,20 @@ const AppLayout = () => {
               </AuthRedirect>
             }
           />
-          </Routes>
+          <Route path="/terms" element={<TermsPage />} />
+          <Route path="/privacy" element={<PrivacyPage />} />
+          <Route path="/you-are-banned" element={<YouAreBannedPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+          </Routes>}
           </Suspense>
         </main>
       </div>
-      {!isWelcomeScreen && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && pathname !== '/notifications' && <div className="app-footer"><Footer /></div>}
+      {!isWelcomeScreen && !isProfileCompletionRequired && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && pathname !== '/notifications' && <div className="app-footer"><Footer /></div>}
       {!isWelcomeScreen && pathname === '/' && <Quickresponse />}
-      {!isWelcomeScreen && showSigninReminder && !auth?.token && !isAuthRoute && (
+      {!isWelcomeScreen && showSigninReminder && !auth?.token && !isAuthRoute && !suppressSigninReminder && (
+        <SigninReminderModal onClose={() => setShowSigninReminder(false)} />
+      )}
+      {false && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-[2rem] border border-white/70 bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between gap-4">

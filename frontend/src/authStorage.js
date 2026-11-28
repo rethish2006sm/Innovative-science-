@@ -1,4 +1,5 @@
 const AUTH_KEY = 'innovative_science_2_auth'
+const BANNED_KEY = 'innovative_science_2_ban'
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
 export const authEvents = {
@@ -48,3 +49,17 @@ export const clearAuth = () => {
   localStorage.removeItem(AUTH_KEY)
   window.dispatchEvent(new CustomEvent(authEvents.changed))
 }
+
+export const saveBannedUser = (ban) => {
+  sessionStorage.setItem(BANNED_KEY, JSON.stringify(ban || {}))
+}
+
+export const getBannedUser = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem(BANNED_KEY) || 'null')
+  } catch {
+    return null
+  }
+}
+
+export const clearBannedUser = () => sessionStorage.removeItem(BANNED_KEY)

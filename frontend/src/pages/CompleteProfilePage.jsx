@@ -57,6 +57,7 @@ const CompleteProfilePage = () => {
   const [form, setForm] = useState({
     name: savedUser?.name || user?.displayName || '',
     phoneNumber: savedUser?.phoneNumber || '',
+    gameId: savedUser?.gameId || '',
     dateOfBirth: savedUser?.dateOfBirth || '',
     gender: savedUser?.gender || '',
     bloodGroup: savedUser?.bloodGroup || '',
@@ -182,6 +183,10 @@ const CompleteProfilePage = () => {
       setError('Mobile number must contain exactly 10 digits.')
       return
     }
+    if (!/(?=.*\d)^[A-Za-z0-9_]{6,14}$/.test(form.gameId.trim())) {
+      setError('GameID must be 6–14 characters and include at least one number.')
+      return
+    }
     if (!form.city || !form.area.trim() || !form.schoolName.trim()) {
       setError('Please complete every required field.')
       return
@@ -213,10 +218,10 @@ const CompleteProfilePage = () => {
 
   return (
     <section className="min-h-[calc(100vh-6rem)] bg-gradient-to-br from-emerald-50 via-white to-teal-100 px-4 py-8 sm:py-12">
-      <form onSubmit={handleSubmit} className="complete-profile-form mx-auto w-full max-w-2xl rounded-[2rem] border border-white bg-white p-6 shadow-2xl shadow-emerald-900/10 sm:p-10">
+      <form noValidate onSubmit={handleSubmit} className="complete-profile-form mx-auto w-full max-w-2xl rounded-[2rem] border border-white bg-white p-6 shadow-2xl shadow-emerald-900/10 sm:p-10">
         <div className="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-gradient-to-tr from-emerald-400 to-teal-400 text-white shadow-lg shadow-emerald-500/25"><UserRound size={30} /></div>
         <h1 className="mt-6 text-center text-3xl font-black text-slate-900">Complete your profile</h1>
-        <p className="mt-2 text-center text-sm font-medium leading-6 text-slate-500">Please enter all required details to finish creating your student account.</p>
+        <p className="mt-2 text-center text-sm font-medium leading-6 text-slate-500">Complete and submit this form to explore Innovative Science. All required details are needed before you can continue.</p>
 
         <div className="mt-8 grid gap-5">
           <h2 className="border-b border-slate-100 pb-2 text-lg font-black text-slate-800">Basic Information</h2>

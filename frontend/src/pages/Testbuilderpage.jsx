@@ -559,9 +559,7 @@ const Testbuilderpage = () => {
                 <h1 className="mt-4 font-serif text-4xl tracking-tight text-slate-950 sm:text-5xl lg:text-6xl">
                   Build a balanced test, then practice it like the real thing.
                 </h1>
-                <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-                  Step through chapter selection, objective selection, and then a normal objective-style test screen. Questions are sampled in a round-robin way so no objective type gets all the attention.
-                </p>
+                
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3 lg:min-w-[420px]">
@@ -731,9 +729,7 @@ const Testbuilderpage = () => {
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-400 lg:block hidden">Step 2</p>
                       <h3 className="lg:mt-2 font-serif text-2xl lg:text-3xl text-slate-950">Balanced split</h3>
-                      <p className="mt-2 text-sm leading-6 text-slate-600">
-                        The generator uses a round-robin pattern so selected objective types get an even share before any extras are added.
-                      </p>
+                      
                     </div>
 
                     <div className="grid gap-2">

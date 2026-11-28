@@ -112,7 +112,7 @@ const WHY_CHOOSE = [
 const FAQS = [
   {
     q: "What is Innovative Science?",
-    a: "Innovative Science is a digital learning platform that makes science education easier, smarter and more accessible. It brings structured learning resources, interactive practice, chapter-wise questions and performance-tracking tools together in one place so you can prepare confidently for examinations.",
+    a: "Innovative Science is an educational initiative dedicated to making science simple, meaningful and interesting for every student. It focuses on building strong conceptual understanding by connecting scientific principles with nature and real-life experiences, while empowering students to master their examinations through structured objective questions, regular practice, assessments and interactive learning.",
   },
   {
     q: "Which students can use this platform?",
@@ -123,8 +123,8 @@ const FAQS = [
     a: "Yes. The core learning resources — chapter-wise learning material, notes, important questions and practice sets — are available to every student. Our goal is to keep quality science education accessible to all.",
   },
   {
-    q: "What is the difference between Science 1 and Science 2?",
-    a: "Science 1 and Science 2 cover different parts of the science syllabus, each with its own chapters, concepts and question sets. Both are supported with dedicated notes, chapter-wise questions and practice tests so you can prepare for each paper separately.",
+    q: "Can students directly learn Science 1 and Science 2 online/offline from Rethish Sir through live or interactive teaching sessions?",
+    a: "Yes! Students can directly learn Science 1 and Science 2 online/offline from Rethish Sir through structured lessons, concept-based explanations, doubt-solving sessions and exam-oriented preparation.for contact: +91 7304930375",
   },
   {
     q: "Can I practise chapter-wise questions?",
@@ -262,8 +262,7 @@ const HomepageWebinfo = () => {
           </h3>
 
           <p className="mt-3 max-w-sm text-sm leading-7 text-slate-600">
-            To make quality science education accessible to every student
-            through innovative teaching and technology.
+            Making Science Understandable, Interesting and Meaningful for Every Student.To create a learning ecosystem where students don't just study science but understand how science explains the world around them.
           </p>
 
           <ArrowUpRight
@@ -289,8 +288,7 @@ const HomepageWebinfo = () => {
           </h3>
 
           <p className="mt-3 max-w-sm text-sm leading-7 text-slate-600">
-            To help students understand concepts, practise consistently
-            and achieve academic excellence.
+            To simplify complex scientific concepts, connect textbook knowledge with real-world experiences, and help students achieve academic excellence through structured objective-based learning and continuous practice.
           </p>
 
           <ArrowUpRight
@@ -470,7 +468,7 @@ const HomepageWebinfo = () => {
                 </h2>
 
                 <p className="mt-1 text-xs font-semibold text-slate-500">
-                  Educator & Creator of Innovative Science
+                  Educator 
                 </p>
 
                 <div className="mt-2 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-teal-700">

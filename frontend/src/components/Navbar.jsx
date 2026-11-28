@@ -44,7 +44,7 @@ import {
   setActiveScience,
 } from '../science';
 
-import logo from '../assets/logo.svg';
+import logo from '../assets/innovativesciencelogo.png';
 
 // ============================================================
 // NAVIGATION DATA

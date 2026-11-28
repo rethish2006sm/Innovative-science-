@@ -196,7 +196,7 @@ const isAllowedOrigin = (origin) => {
 
 const io = new Server(server, {
   cors: {
-    origin: allowedOrigins,
+    origin: (origin, callback) => callback(null, isAllowedOrigin(origin)),
     credentials: true,
   },
 })
@@ -353,6 +353,24 @@ const userSchema = new mongoose.Schema(
     isAdmin: {
       type: Boolean,
       default: false,
+    },
+    banType: {
+      type: String,
+      enum: ['', 'temporary', 'permanent'],
+      default: '',
+    },
+    banReason: {
+      type: String,
+      default: '',
+      maxlength: 500,
+    },
+    bannedAt: {
+      type: Date,
+      default: null,
+    },
+    banExpiresAt: {
+      type: Date,
+      default: null,
     },
     classId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -1615,7 +1633,7 @@ const getScheduledReminderCandidates = (name, facts) => {
   const uniqueContent = [...new Set(content)]
   const templates = [
     (item) => `Hey ${name}, visit the website and check out ${item}.`,
-    (item) => `Hey ${name}, ${item} is waiting for you. Open Innovative Abhyas when you have a moment.`,
+    (item) => `Hey ${name}, ${item} is waiting for you. Open Innovative Science when you have a moment.`,
     (item) => `Quick science reminder, ${name}: explore ${item} today.`,
     (item) => `Hey ${name}, take a small study break and practise ${item}.`,
     (item) => `${name}, your next science win could be in ${item}. Visit the website and try it.`,
@@ -1699,7 +1717,7 @@ const runScheduledPushSlot = async () => {
     }
     await sendVerifiedPushToUsers({
       recipients,
-      title: 'Innovative Abhyas',
+      title: 'Innovative Science',
       source,
       messageForUser: (recipient) => {
         const name = recipient.name || 'Student'
@@ -2111,6 +2129,24 @@ const publicUser = (user, { includePassword = false } = {}) => ({
   battleProfileImageUrl: user.battleProfileImage?.data
     ? `/api/auth/users/${user._id}/battle-profile-image?v=${user.battleProfileImage.updatedAt?.getTime() || Date.now()}`
     : '',
+})
+
+const getBanDetails = (user) => {
+  if (!user || user.isAdmin || !user.banType) return null
+  if (user.banType === 'temporary' && user.banExpiresAt && new Date(user.banExpiresAt).getTime() <= Date.now()) return null
+  return {
+    type: user.banType,
+    name: user.name || '',
+    email: user.email || '',
+    reason: user.banReason || 'This account has been restricted by an administrator.',
+    expiresAt: user.banType === 'temporary' ? user.banExpiresAt : null,
+  }
+}
+
+const sendBannedResponse = (res, user) => res.status(403).json({
+  code: 'USER_BANNED',
+  message: 'This account is banned.',
+  ban: getBanDetails(user),
 })
 
 const formatLeaderboardUser = (user) => ({
@@ -3353,6 +3389,15 @@ const authRequired = async (req, res, next) => {
     }
 
     req.user = user
+    const ban = getBanDetails(user)
+    if (ban) return sendBannedResponse(res, user)
+    if (user.banType === 'temporary' && !ban) {
+      user.banType = ''
+      user.banReason = ''
+      user.bannedAt = null
+      user.banExpiresAt = null
+      await user.save({ validateModifiedOnly: true })
+    }
     next()
   } catch (error) {
     return res.status(401).json({ message: 'Session expired. Please sign in again.' })
@@ -3771,7 +3816,7 @@ const generateProgressSuggestion = async ({
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Abhyas',
+        'X-Title': 'Innovative Science',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -5260,6 +5305,10 @@ app.post('/api/auth/firebase', async (req, res) => {
 
     let user = await AccountUser.findOne({ $or: [{ firebaseUid: firebaseUser.uid }, { email: normalizedEmail }] })
     let createdNewUser = false
+    if (user) {
+      const ban = getBanDetails(user)
+      if (ban) return sendBannedResponse(res, user)
+    }
     if (!user) {
       const accountData = {
         firebaseUid: firebaseUser.uid,
@@ -5353,7 +5402,7 @@ app.post('/api/auth/firebase', async (req, res) => {
     if (createdNewUser) {
       sendVerifiedPushToUsers({
         recipients: [user],
-        title: 'Welcome to Innovative Abhyas 🎉',
+        title: 'Welcome to Innovative Science 🎉',
         source: `welcome-user-${user._id}`,
         messageForUser: (recipient) => `Welcome ${recipient.name || 'Student'}! Tumhari science journey start ho gayi—chalo Brain Cells collect karte hain 😄`,
       }).catch((error) => console.warn(`Welcome push failed: ${error.message}`))
@@ -5466,7 +5515,7 @@ app.post('/api/auth/signup', async (req, res) => {
     await user.save()
     sendVerifiedPushToUsers({
       recipients: [user],
-      title: 'Welcome to Innovative Abhyas 🎉',
+      title: 'Welcome to Innovative Science 🎉',
       source: `welcome-user-${user._id}`,
       messageForUser: (recipient) => `Welcome ${recipient.name || 'Student'}! Tumhari science journey start ho gayi—chalo Brain Cells collect karte hain 😄`,
     }).catch((error) => console.warn(`Welcome push failed: ${error.message}`))
@@ -5503,6 +5552,9 @@ app.post('/api/auth/signin', async (req, res) => {
     if (!isPasswordCorrect) {
       return res.status(401).json({ message: 'Password is wrong.' })
     }
+
+    const ban = getBanDetails(user)
+    if (ban) return sendBannedResponse(res, user)
 
     await user.populate('classId', 'name')
     user.lastLoginAt = new Date()
@@ -7191,7 +7243,7 @@ app.post('/api/objective-types/:id/questions/ai-draft', authRequired, adminRequi
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Abhyas',
+        'X-Title': 'Innovative Science',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -8209,6 +8261,136 @@ app.get('/api/admin/students', authRequired, adminRequired, async (req, res) => 
   }
 })
 
+app.get('/api/admin/student-details', authRequired, adminRequired, async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim()
+    const bloodGroup = String(req.query.bloodGroup || '').trim()
+    const city = String(req.query.city || '').trim()
+    const birthdayFilter = String(req.query.birthday || '').trim().toLowerCase()
+    const query = { isAdmin: { $ne: true } }
+
+    const filters = []
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filters.push({ $or: [
+        { name: { $regex: escaped, $options: 'i' } },
+        { email: { $regex: escaped, $options: 'i' } },
+        { phoneNumber: { $regex: escaped, $options: 'i' } },
+        { city: { $regex: escaped, $options: 'i' } },
+      ] })
+    }
+    if (bloodGroup) query.bloodGroup = bloodGroup
+    if (city) query.city = city
+
+    const users = await User.find(query)
+      .select('name email phoneNumber city state area schoolName bloodGroup dateOfBirth gender gameId createdAt')
+      .sort({ name: 1, _id: 1 })
+      .limit(5000)
+      .lean()
+
+    const today = new Date()
+    const todayIndex = Date.UTC(2000, today.getMonth(), today.getDate())
+    const dayDistance = (dateOfBirth) => {
+      const parts = String(dateOfBirth || '').split('-').map(Number)
+      if (parts.length !== 3 || !parts[1] || !parts[2]) return null
+      const birthdayIndex = Date.UTC(2000, parts[1] - 1, parts[2])
+      return Math.round((birthdayIndex - todayIndex) / 86400000 + 366) % 366
+    }
+
+    const filteredUsers = birthdayFilter === 'upcoming' || birthdayFilter === 'belated'
+      ? users.filter((user) => {
+        const distance = dayDistance(user.dateOfBirth)
+        if (distance === null || distance === 0) return false
+        return birthdayFilter === 'upcoming' ? distance <= 30 : (366 - distance) <= 30
+      })
+      : users
+
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      students: filteredUsers.map((student) => ({
+        id: String(student._id),
+        name: student.name || '',
+        email: student.email || '',
+        phoneNumber: student.phoneNumber || '',
+        city: student.city || '',
+        state: student.state || '',
+        area: student.area || '',
+        schoolName: student.schoolName || '',
+        bloodGroup: student.bloodGroup || '',
+        dateOfBirth: student.dateOfBirth || '',
+        gender: student.gender || '',
+        gameId: student.gameId || '',
+        createdAt: student.createdAt || null,
+      })),
+      totalStudents: filteredUsers.length,
+    })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not load student details.' })
+  }
+})
+
+app.get('/api/admin/banned-users', authRequired, adminRequired, async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim()
+    const status = String(req.query.status || 'all').toLowerCase()
+    const query = { isAdmin: { $ne: true } }
+    const filters = []
+    if (search) {
+      const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      filters.push({ $or: [
+        { name: { $regex: escaped, $options: 'i' } },
+        { email: { $regex: escaped, $options: 'i' } },
+        { phoneNumber: { $regex: escaped, $options: 'i' } },
+        { city: { $regex: escaped, $options: 'i' } },
+      ] })
+    }
+    if (status === 'banned') query.banType = { $in: ['temporary', 'permanent'] }
+    if (status === 'active') filters.push({ $or: [{ banType: '' }, { banType: { $exists: false } }, { banType: 'temporary', banExpiresAt: { $lte: new Date() } }] })
+    if (filters.length) query.$and = filters
+
+    const users = await User.find(query)
+      .select('name email phoneNumber city banType banReason bannedAt banExpiresAt')
+      .sort({ bannedAt: -1, name: 1 })
+      .limit(5000)
+      .lean()
+    res.set('Cache-Control', 'no-store')
+    res.json({ users: users.map((user) => ({
+      id: String(user._id), name: user.name || '', email: user.email || '', phoneNumber: user.phoneNumber || '', city: user.city || '',
+      banType: getBanDetails(user)?.type || '', banReason: user.banReason || '', bannedAt: user.bannedAt || null, banExpiresAt: user.banExpiresAt || null,
+    })) })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not load banned users.' })
+  }
+})
+
+app.patch('/api/admin/users/:userId/ban', authRequired, adminRequired, async (req, res) => {
+  try {
+    const user = await User.findOne({ _id: req.params.userId, isAdmin: { $ne: true } })
+    if (!user) return res.status(404).json({ message: 'Student not found.' })
+    const action = String(req.body?.action || 'ban').toLowerCase()
+    if (action === 'unban') {
+      user.banType = ''
+      user.banReason = ''
+      user.bannedAt = null
+      user.banExpiresAt = null
+      await user.save({ validateModifiedOnly: true })
+      return res.json({ message: 'Student access restored.' })
+    }
+    const banType = String(req.body?.banType || '').toLowerCase()
+    if (!['temporary', 'permanent'].includes(banType)) return res.status(400).json({ message: 'Choose a temporary or permanent ban.' })
+    const reason = String(req.body?.reason || '').trim().slice(0, 500)
+    const durationDays = Math.min(Math.max(Number(req.body?.durationDays) || 1, 1), 3650)
+    user.banType = banType
+    user.banReason = reason || 'Account restricted by administrator.'
+    user.bannedAt = new Date()
+    user.banExpiresAt = banType === 'temporary' ? new Date(Date.now() + durationDays * 86400000) : null
+    await user.save({ validateModifiedOnly: true })
+    res.json({ message: banType === 'permanent' ? 'Student permanently banned.' : `Student banned for ${durationDays} day(s).` })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not update student ban.' })
+  }
+})
+
 app.get('/api/admin/analysis', authRequired, adminRequired, async (req, res) => {
   try {
     const search = String(req.query.search || '').trim()
@@ -8807,7 +8989,7 @@ app.get('/api/admin/contacts', authRequired, adminRequired, async (req, res) => 
   }
 })
 
-app.post('/api/feedback', optionalAuth, async (req, res) => {
+app.post('/api/feedback', authRequired, async (req, res) => {
   try {
     const {
       rating,
@@ -8832,11 +9014,7 @@ app.post('/api/feedback', optionalAuth, async (req, res) => {
     const normalizedSourceKey = String(sourceKey || '').trim()
     const normalizedClientKey = String(clientKey || '').trim()
 
-    if (normalizedSourceType === 'topic' && !req.user) {
-      return res.status(401).json({ message: 'Please sign in to rate this chapter.' })
-    }
-
-    const user = req.user || null
+    const user = req.user
     const userClassId = user?.classId?._id || user?.classId || null
     const classDoc = userClassId ? await Class.findById(userClassId).lean() : null
 
@@ -9611,7 +9789,7 @@ app.post('/api/admin/messages', authRequired, adminRequired, async (req, res) =>
     await Notification.insertMany(recipients.map((recipient) => ({
       recipient: recipient._id,
       type: 'ADMIN_POPUP_MESSAGE',
-      title: normalizedSubject || 'New message from Innovative Abhyas',
+      title: normalizedSubject || 'New message from Innovative Science',
       message: normalizedBody,
       bodyHtml: normalizedBodyHtml,
       link: '/notifications',
@@ -9619,7 +9797,7 @@ app.post('/api/admin/messages', authRequired, adminRequired, async (req, res) =>
     })))
 
     const push = await sendWebPushToUsers(recipients.map((item) => item._id), {
-      title: normalizedSubject || 'New message from Innovative Abhyas',
+      title: normalizedSubject || 'New message from Innovative Science',
       body: normalizedBody,
       url: '/',
       tag: `admin-message-${messageDoc._id}`,
@@ -10050,7 +10228,7 @@ app.post('/api/ai/tutor', authRequired, async (req, res) => {
         Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.CLIENT_URL || 'http://localhost:5173',
-        'X-Title': 'Innovative Abhyas',
+        'X-Title': 'Innovative Science',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -10060,7 +10238,7 @@ app.post('/api/ai/tutor', authRequired, async (req, res) => {
           {
             role: 'system',
             content: [
-              'You are AI Teacher for Innovative Abhyas.',
+              'You are AI Teacher for Innovative Science.',
               'Write in very simple English.',
               'Keep the answer short, clear, and easy to read.',
               'Use 3 to 6 short lines maximum.',
