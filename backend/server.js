@@ -7630,6 +7630,47 @@ app.post('/api/objective-types/:id/submit', authRequired, async (req, res) => {
       }
     })
     const previousBestScore = existingScore?.bestScore || 0
+
+    // Return single-answer correctness before reward transactions and analytics
+    // run. Those tasks continue below without delaying the learner's feedback.
+    if (!res.headersSent && answers.length === 1) {
+      const quickSuggestion = createFallbackProgressReport({
+        previousScore: previousBestScore,
+        currentScore: score,
+        totalQuestions: questions.length,
+        correctCount: score,
+        wrongCount,
+        skippedCount,
+      })
+      res.json({
+        score,
+        totalQuestions: questions.length,
+        bestScore: existingScore || { bestScore: previousBestScore },
+        brainCellsEarned: 0,
+        progressReport: {
+          previousScore: previousBestScore,
+          currentScore: score,
+          totalQuestions: questions.length,
+          correctCount: score,
+          wrongCount,
+          skippedCount,
+          improvement: score - previousBestScore,
+          suggestion: quickSuggestion.summary,
+          focusAreas: quickSuggestion.focusAreas,
+          solutionSteps: quickSuggestion.solutionSteps,
+        },
+        correctAnswers: questions.map((question) => ({
+          questionId: question._id,
+          correctOption: question.correctOption,
+          correctOptions: question.correctOptions,
+          ...(objectiveType.type === 'numericals' ? {
+            solution: question.solution || '',
+            answerImageUrl: publicAnswerImageUrl(question),
+          } : {}),
+        })),
+      })
+    }
+
     const bestScore = Math.max(previousBestScore, score)
     const previousAttemptCount = existingScore?.attemptCount || 0
     const attemptCount = previousAttemptCount + 1
@@ -7707,6 +7748,37 @@ app.post('/api/objective-types/:id/submit', authRequired, async (req, res) => {
           skippedCount,
           questionBreakdown,
         })
+
+    if (!res.headersSent && answers.length === 1) {
+      res.json({
+        score,
+        totalQuestions: questions.length,
+        bestScore: savedScore,
+        brainCellsEarned: 0,
+        progressReport: {
+          previousScore: previousBestScore,
+          currentScore: score,
+          totalQuestions: questions.length,
+          correctCount: score,
+          wrongCount,
+          skippedCount,
+          improvement: score - previousBestScore,
+          suggestion: suggestion.summary,
+          focusAreas: suggestion.focusAreas,
+          solutionSteps: suggestion.solutionSteps,
+        },
+        correctAnswers: questions.map((question) => ({
+          questionId: question._id,
+          correctOption: question.correctOption,
+          correctOptions: question.correctOptions,
+          ...(objectiveType.type === 'numericals' ? {
+            solution: question.solution || '',
+            answerImageUrl: publicAnswerImageUrl(question),
+          } : {}),
+        })),
+      })
+    }
+
     await PracticeAttempt.create({
       user: req.user._id,
       attemptType: 'practice',
@@ -7744,6 +7816,7 @@ app.post('/api/objective-types/:id/submit', authRequired, async (req, res) => {
 
     clearCachedResponses('leaderboard:')
     clearCachedResponses('admin:students:')
+    if (answers.length === 1) return
     res.json({
       score,
       totalQuestions: questions.length,
@@ -7772,6 +7845,7 @@ app.post('/api/objective-types/:id/submit', authRequired, async (req, res) => {
       })),
     })
   } catch (error) {
+    if (res.headersSent) return
     res.status(500).json({ message: 'Could not submit practice.' })
   }
 })

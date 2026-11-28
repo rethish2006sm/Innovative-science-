@@ -1207,7 +1207,7 @@ const ObjectivePracticePage = ({ objectiveType, title, subtitle, defaultOptions 
   }
 
   const submitCurrentQuestion = async (selectedOptionOverride) => {
-    if (!currentQuestion || isCompleteTable || isDiagram) return
+    if (!currentQuestion || isCompleteTable || isDiagram || isSaving) return
 
     const selectedOption = selectedOptionOverride ?? answers[currentQuestion._id]
     const hasAnswer = isMatching

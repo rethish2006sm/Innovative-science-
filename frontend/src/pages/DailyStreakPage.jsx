@@ -1382,15 +1382,6 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
                     className="relative mt-3 space-y-2 sm:mt-4"
                     aria-busy={submitting}
                   >
-                    {submitting && (
-                      <div className="mb-3 flex items-center gap-3 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 py-3 text-cyan-900 shadow-sm" role="status" aria-live="polite">
-                        <RefreshCw size={19} className="shrink-0 animate-spin text-cyan-600" />
-                        <div>
-                          <p className="text-sm font-black">Checking your answer...</p>
-                          <p className="text-xs font-semibold text-cyan-700">Saving your progress</p>
-                        </div>
-                      </div>
-                    )}
                     {[
                       "diagram-based-question",
                       "complete-the-tables",
@@ -1563,7 +1554,11 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
                         disabled={
                           activeSelection === null || submitting || finishing
                         }
-                        className="hidden"
+                        className={`${
+                          submitting
+                            ? "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-stone-900 px-5 text-sm font-bold text-white opacity-90"
+                            : "hidden"
+                        }`}
                       >
                         {submitting ? (
                           <>
