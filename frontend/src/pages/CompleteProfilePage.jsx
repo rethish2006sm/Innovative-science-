@@ -57,7 +57,6 @@ const CompleteProfilePage = () => {
   const [form, setForm] = useState({
     name: savedUser?.name || user?.displayName || '',
     phoneNumber: savedUser?.phoneNumber || '',
-    gameId: savedUser?.gameId || '',
     dateOfBirth: savedUser?.dateOfBirth || '',
     gender: savedUser?.gender || '',
     bloodGroup: savedUser?.bloodGroup || '',
@@ -183,10 +182,6 @@ const CompleteProfilePage = () => {
       setError('Mobile number must contain exactly 10 digits.')
       return
     }
-    if (!/(?=.*\d)^[A-Za-z0-9_]{6,14}$/.test(form.gameId.trim())) {
-      setError('GameID must be 6–14 characters and include at least one number.')
-      return
-    }
     if (!form.city || !form.area.trim() || !form.schoolName.trim()) {
       setError('Please complete every required field.')
       return
@@ -228,8 +223,6 @@ const CompleteProfilePage = () => {
           <label className={labelClass}>Full name<input className={inputClass} value={form.name} onChange={(event) => updateField('name', event.target.value)} pattern={NAME_PATTERN.source} title={NAME_VALIDATION_MESSAGE} maxLength={80} autoComplete="name" required /></label>
           <label className={labelClass}>Email<input className={`${inputClass} cursor-not-allowed bg-slate-100`} value={user?.email || savedUser?.email || ''} readOnly /></label>
           <label className={labelClass}>Mobile number<input className={inputClass} type="tel" inputMode="numeric" maxLength={10} value={form.phoneNumber} onChange={(event) => updateField('phoneNumber', event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" required /></label>
-          <label className={labelClass}>Battle GameID<input className={inputClass} value={form.gameId} onChange={(event) => updateField('gameId', event.target.value.replace(/[^A-Za-z0-9_]/g, '').slice(0, 14))} placeholder="name_123" maxLength={14} pattern="(?=.*\d)[A-Za-z0-9_]{6,14}" required /><span className="text-xs font-medium text-slate-400">6–14 characters with at least one number.</span></label>
-
           <h2 className="mt-3 border-b border-slate-100 pb-2 text-lg font-black text-slate-800">Personal Details</h2>
           <div className="grid gap-2">
             <span className="text-sm font-bold text-slate-700">Date of birth</span>

@@ -379,7 +379,6 @@ body { padding-bottom: 0; }
 @media (max-width: 480px) { .battle-history-card { padding: .8rem; border-radius: 1.35rem; } .battle-history-heading h1 { font-size: 1.5rem; } .battle-history-heading p { max-width: 15rem; line-height: 1.35; } .battle-history-match { padding: .7rem; } .battle-history-meta { grid-template-columns: repeat(2, 1fr); gap: .3rem; margin-top: .65rem; } .battle-history-meta div, .battle-history-players-button { padding: .4rem; } .battle-history-date { font-size: .65rem; } .battle-bottom-nav { bottom: calc(1rem + env(safe-area-inset-bottom)); } .battle-player-result { gap: .5rem; padding: .55rem; } .battle-player-result-stats { gap: .25rem .4rem; } }
 .battle-id-card > div:nth-of-type(2) > span { display: none; }
 .battle-id-card > div:nth-of-type(2) { justify-content: flex-start; }
-.complete-profile-form label:has(input[placeholder="name_123"]) { display: none; }
 .battle-id-card > div:nth-of-type(2) p { font-size: 0; }
 .battle-id-card > div:nth-of-type(2) p::after { content: 'Minimum 6 characters required'; font-size: .75rem; }
 .battle-input-wrap.is-valid svg.text-emerald-500 { animation: battle-valid-check .45s cubic-bezier(.2, .8, .2, 1); }

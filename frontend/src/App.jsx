@@ -345,7 +345,6 @@ const ScrollToTop = () => {
 const hasCompleteProfile = (profile = {}) => Boolean(
   profile.name?.trim() &&
   /^\d{10}$/.test(profile.phoneNumber || '') &&
-  /(?=.*\d)^[A-Za-z0-9_]{6,14}$/.test(profile.gameId || '') &&
   profile.dateOfBirth &&
   profile.gender &&
   profile.bloodGroup &&
