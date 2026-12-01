@@ -4,7 +4,7 @@ import { NavLink } from "react-router-dom";
 
 import instagramLogo from "../assets/instalogo.png";
 import youtubeLogo from "../assets/youtubelogo.webp";
-import websiteLogo from "../assets/logo.svg";
+import websiteLogo from "../assets/logo_nobg.png";
 
 import {
   Heart,

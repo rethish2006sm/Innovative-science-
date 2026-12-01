@@ -14,7 +14,7 @@ import logo from "../assets/logo.svg";
 /*  TIMELINE                                                           */
 /*  Total ≈ 11s. SPEED scales the whole intro (0.8 = faster, 1.3 =     */
 /*  slower). Every scene auto-advances; the last one waits for the CTA */
-/*  but still auto-finishes after `finalHold`.                         */
+/*  but still auto-finishes after its hold duration.                   */
 /* ================================================================== */
 const SPEED = 1;
 
@@ -22,8 +22,8 @@ const SCENES = [
   { key: "question", hold: 2200 },
   { key: "curiosity", hold: 1900 },
   { key: "learn", hold: 5600 },
-  { key: "brand", hold: 2600 },
-  { key: "welcome", hold: 9000, final: true },
+  { key: "welcome", hold: 3200 },
+  { key: "brand", hold: 9000 },
 ];
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -330,16 +330,49 @@ const SceneLearn = ({ reduceMotion, pace }) => {
 };
 
 /* ================================================================== */
-/*  SCENE 4 — BRAND REVEAL                                             */
+/*  SCENE 4 — WELCOME                                                  */
 /* ================================================================== */
-const SceneBrand = ({ reduceMotion }) => (
+const SceneWelcome = ({ reduceMotion }) => (
+  <div className="flex flex-col items-center text-center">
+    <h2 className="mt-6 max-w-lg text-[1.6rem] font-black leading-[1.2] tracking-[-0.02em] text-white sm:text-[2.6rem]">
+      <WordReveal
+        text="Your journey towards excellence starts here."
+        delay={0.28}
+        stagger={0.06}
+        reduceMotion={reduceMotion}
+      />
+    </h2>
+
+    <motion.p
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.7, delay: reduceMotion ? 0 : 0.9, ease: EASE }}
+      className="mt-4 max-w-sm text-sm leading-6 text-slate-400"
+    >
+      One question at a time. One concept at a time. Let's build something that
+      lasts.
+    </motion.p>
+
+    <motion.div
+      initial={reduceMotion ? false : { scaleX: 0, opacity: 0 }}
+      animate={{ scaleX: 1, opacity: 1 }}
+      transition={{ duration: 1, delay: reduceMotion ? 0 : 1.15, ease: EASE }}
+      className="mt-7 h-px w-24 origin-center bg-gradient-to-r from-transparent via-sky-300/70 to-transparent"
+    />
+  </div>
+);
+
+/* ================================================================== */
+/*  SCENE 5 — BRAND REVEAL + CTA                                       */
+/* ================================================================== */
+const SceneBrand = ({ reduceMotion, onBegin }) => (
   <div className="flex flex-col items-center text-center">
     {/* ---- crest ---- */}
     <motion.div
       initial={reduceMotion ? false : { opacity: 0, scale: 0.72, y: 20 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.95, ease: EASE }}
-      className="relative mb-7 grid h-24 w-24 place-items-center sm:mb-8 sm:h-32 sm:w-32"
+      className="relative mb-6 grid h-24 w-24 place-items-center sm:mb-7 sm:h-32 sm:w-32"
     >
       {/* shockwaves */}
       {!reduceMotion && (
@@ -459,34 +492,8 @@ const SceneBrand = ({ reduceMotion }) => (
       initial={reduceMotion ? false : { scaleX: 0 }}
       animate={{ scaleX: 1 }}
       transition={{ duration: 1.1, delay: reduceMotion ? 0 : 1.15, ease: EASE }}
-      className="mt-5 h-px w-32 origin-center bg-gradient-to-r from-transparent via-amber-300/70 to-transparent"
+      className="mt-4 h-px w-32 origin-center bg-gradient-to-r from-transparent via-amber-300/70 to-transparent"
     />
-  </div>
-);
-
-/* ================================================================== */
-/*  SCENE 5 — WELCOME + CTA                                            */
-/* ================================================================== */
-const SceneWelcome = ({ reduceMotion, onBegin }) => (
-  <div className="flex flex-col items-center text-center">
-    <h2 className="mt-6 max-w-lg text-[1.6rem] font-black leading-[1.2] tracking-[-0.02em] text-white sm:text-[2.6rem]">
-      <WordReveal
-        text="Your journey towards excellence starts here."
-        delay={0.28}
-        stagger={0.06}
-        reduceMotion={reduceMotion}
-      />
-    </h2>
-
-    <motion.p
-      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: reduceMotion ? 0 : 0.9, ease: EASE }}
-      className="mt-4 max-w-sm text-sm leading-6 text-slate-400"
-    >
-      One question at a time. One concept at a time. Let's build something that
-      lasts.
-    </motion.p>
 
     {/* ---------------- CTA ---------------- */}
     <motion.div
@@ -494,10 +501,10 @@ const SceneWelcome = ({ reduceMotion, onBegin }) => (
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{
         duration: 0.65,
-        delay: reduceMotion ? 0 : 1.25,
+        delay: reduceMotion ? 0 : 1.35,
         ease: EASE,
       }}
-      className="relative mt-8"
+      className="relative mt-6"
     >
       {!reduceMotion && (
         <motion.span
@@ -560,7 +567,7 @@ const SceneWelcome = ({ reduceMotion, onBegin }) => (
     <motion.p
       initial={reduceMotion ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.6, delay: reduceMotion ? 0 : 1.7 }}
+      transition={{ duration: 0.6, delay: reduceMotion ? 0 : 1.75 }}
       className="mt-3 hidden text-[10px] uppercase tracking-[0.28em] text-slate-500 sm:block"
     >
       or press Enter
@@ -595,12 +602,14 @@ const WelcomeAnimationPage = ({ onComplete }) => {
     const current = SCENES[scene];
     if (!current) return;
 
-    const isFinal = scene === total - 1;
-    if (isFinal) return;
     const hold = current.hold * pace;
 
     const t = window.setTimeout(() => {
-      setScene((s) => Math.min(s + 1, total - 1));
+      if (scene === total - 1) {
+        finish();
+      } else {
+        setScene((s) => Math.min(s + 1, total - 1));
+      }
     }, hold);
 
     return () => window.clearTimeout(t);
@@ -647,10 +656,10 @@ const WelcomeAnimationPage = ({ onComplete }) => {
         return <SceneCuriosity reduceMotion={reduceMotion} />;
       case "learn":
         return <SceneLearn reduceMotion={reduceMotion} pace={pace} />;
-      case "brand":
-        return <SceneBrand reduceMotion={reduceMotion} />;
       case "welcome":
-        return <SceneWelcome reduceMotion={reduceMotion} onBegin={finish} />;
+        return <SceneWelcome reduceMotion={reduceMotion} />;
+      case "brand":
+        return <SceneBrand reduceMotion={reduceMotion} onBegin={finish} />;
       default:
         return null;
     }
