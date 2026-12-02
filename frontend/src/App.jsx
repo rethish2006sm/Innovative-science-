@@ -449,6 +449,7 @@ const ProtectedRoute = ({ children }) => {
 const AppLayout = () => {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { signInWithGoogle, authLoading, error: authError } = useAuth()
   const freshVisitRef = useRef(isFreshUrlVisit())
   const [auth, setAuth] = useState(() => getStoredAuth())
   const [welcomeCompleted, setWelcomeCompleted] = useState(false)
@@ -750,12 +751,21 @@ const AppLayout = () => {
       return undefined
     }
 
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setShowSigninReminder(true)
-    }, 15000)
+    }, pathname === '/' ? 1200 : 15000)
 
-    return () => window.clearInterval(timer)
+    return () => window.clearTimeout(timer)
   }, [auth?.token, isAuthRoute, isBattleRoute, suppressSigninReminder, pathname])
+
+  const handleReminderGoogleSignIn = async () => {
+    try {
+      await signInWithGoogle()
+      setShowSigninReminder(false)
+    } catch {
+      // The modal displays the authentication error from AuthContext.
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -997,7 +1007,12 @@ const AppLayout = () => {
       {!isWelcomeScreen && !isProfileCompletionRequired && !isObjectivePracticeRoute && !isBattleRoute && !isDailyStreakRoute && !isDailyPracticeRoute && pathname !== '/notifications' && <div className="app-footer"><Footer /></div>}
       {!isWelcomeScreen && pathname === '/' && <Quickresponse />}
       {!isWelcomeScreen && showSigninReminder && !auth?.token && !isAuthRoute && !suppressSigninReminder && (
-        <SigninReminderModal onClose={() => setShowSigninReminder(false)} />
+        <SigninReminderModal
+          onClose={() => setShowSigninReminder(false)}
+          onGoogleSignIn={handleReminderGoogleSignIn}
+          googleLoading={authLoading}
+          error={authError}
+        />
       )}
       {false && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/55 px-4 py-6 backdrop-blur-sm">

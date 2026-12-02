@@ -8,9 +8,9 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "/innovativesciencelogo.png",
-      "sizes": "512x512",
-      "type": "image/png",
+      "src": "/assets/logo.svg?v=2",
+      "sizes": "any",
+      "type": "image/svg+xml",
       "purpose": "any maskable"
     }
   ],
@@ -19,13 +19,13 @@
       "name": "Open Innovative Science",
       "short_name": "Open",
       "url": "/",
-      "icons": [{ "src": "/innovativesciencelogo.png", "sizes": "512x512", "type": "image/png" }]
+      "icons": [{ "src": "/assets/logo.svg?v=2", "sizes": "any", "type": "image/svg+xml" }]
     },
     {
       "name": "Battle Mode",
       "short_name": "Battle",
       "url": "/battle-mode",
-      "icons": [{ "src": "/innovativesciencelogo.png", "sizes": "512x512", "type": "image/png" }]
+      "icons": [{ "src": "/assets/logo.svg?v=2", "sizes": "any", "type": "image/svg+xml" }]
     }
   ]
 }

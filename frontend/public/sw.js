@@ -8,8 +8,8 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(data.title || 'Innovative Science', {
     body: data.body || 'You have a new learning update.',
-    icon: '/innovativesciencelogo.png',
-    badge: '/innovativesciencelogo.png',
+    icon: '/assets/logo.svg?v=2',
+    badge: '/assets/logo.svg?v=2',
     tag: data.tag || 'innovative-science-update',
     data: { url: data.url || '/' },
   }))

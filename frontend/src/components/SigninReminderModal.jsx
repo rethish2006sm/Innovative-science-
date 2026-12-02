@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 
-const SigninReminderModal = ({ onClose }) => (
+const SigninReminderModal = ({ onClose, onGoogleSignIn, googleLoading = false, error = '' }) => (
   <div
     onClick={onClose}
     className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm"
@@ -37,7 +37,19 @@ const SigninReminderModal = ({ onClose }) => (
         Sign in to explore all learning features.
       </p>
 
-      <div className="mt-6 flex items-center gap-2.5">
+      <button
+        type="button"
+        onClick={onGoogleSignIn}
+        disabled={googleLoading}
+        className="mt-6 inline-flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-wait disabled:opacity-60"
+      >
+        <span className="grid h-5 w-5 place-items-center rounded-full border border-slate-200 text-xs font-black text-blue-600" aria-hidden="true">G</span>
+        {googleLoading ? 'Connecting to Google…' : 'Continue with Google'}
+      </button>
+
+      {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
+
+      <div className="mt-3 flex items-center gap-2.5">
         <Link
           to="/signup"
           onClick={onClose}

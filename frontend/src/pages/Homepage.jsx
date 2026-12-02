@@ -491,6 +491,7 @@ const Homepage = () => {
   const [selectedFeedback, setSelectedFeedback] = useState(null);
   const [feedbackSlideIndex, setFeedbackSlideIndex] = useState(0);
   const [feedbackPerView, setFeedbackPerView] = useState(1);
+  const [feedbackPauseUntil, setFeedbackPauseUntil] = useState(0);
   const [feedbackForm, setFeedbackForm] = useState({
     name: "",
     email: "",
@@ -533,39 +534,58 @@ const Homepage = () => {
   }, []);
 
   const feedbackSlides = useMemo(() => {
+    const perView = Math.max(1, Number(feedbackPerView) || 1);
     const slides = [];
-    for (let index = 0; index < featuredFeedback.length; index += feedbackPerView) {
-      slides.push(featuredFeedback.slice(index, index + feedbackPerView));
+    for (let index = 0; index < featuredFeedback.length; index += perView) {
+      const slide = featuredFeedback.slice(index, index + perView);
+      if (slide.length) slides.push(slide);
     }
     return slides;
   }, [featuredFeedback, feedbackPerView]);
 
+  const safeFeedbackSlideIndex = feedbackSlides.length
+    ? Math.min(feedbackSlideIndex, feedbackSlides.length - 1)
+    : 0;
+
   useEffect(() => {
-    setFeedbackSlideIndex((current) =>
-      feedbackSlides.length ? Math.min(current, feedbackSlides.length - 1) : 0,
-    );
-  }, [feedbackSlides.length]);
+    setFeedbackSlideIndex((current) => current === safeFeedbackSlideIndex ? current : safeFeedbackSlideIndex);
+  }, [feedbackSlides.length, safeFeedbackSlideIndex]);
 
   useEffect(() => {
     if (reduceMotion || feedbackSlides.length < 2) return undefined;
 
-    const timer = window.setInterval(() => {
+    const now = Date.now();
+    const delay = feedbackPauseUntil > now
+      ? feedbackPauseUntil - now
+      : 2500;
+
+    const timer = window.setTimeout(() => {
       setFeedbackSlideIndex((current) =>
         (current + 1) % feedbackSlides.length,
       );
-    }, 2500);
+      if (feedbackPauseUntil) setFeedbackPauseUntil(0);
+    }, delay);
 
-    return () => window.clearInterval(timer);
-  }, [feedbackSlides.length, reduceMotion]);
+    return () => window.clearTimeout(timer);
+  }, [feedbackPauseUntil, feedbackSlides.length, reduceMotion]);
+
+  const pauseFeedbackAutoplay = () => {
+    setFeedbackPauseUntil(Date.now() + 5000);
+  };
 
   const moveFeedbackSlide = (direction) => {
     if (feedbackSlides.length < 2) return;
+    pauseFeedbackAutoplay();
     setFeedbackSlideIndex((current) =>
       (current + direction + feedbackSlides.length) % feedbackSlides.length,
     );
   };
-  const activeFeedbackSlide =
-    feedbackSlides[feedbackSlideIndex] || feedbackSlides[0] || [];
+
+  const goToFeedbackSlide = (index) => {
+    pauseFeedbackAutoplay();
+    setFeedbackSlideIndex(index);
+  };
+  const activeFeedbackSlide = feedbackSlides[safeFeedbackSlideIndex] || [];
   const canViewClassLeaderboard = Boolean(auth?.user?.classId);
   const studentClassId = auth?.user?.classId?._id || auth?.user?.classId || "";
 
@@ -684,7 +704,11 @@ const Homepage = () => {
           setClassOptions(classesData.classes || []);
         }
 
-        setFeaturedFeedback(feedbackData.feedback || []);
+        setFeaturedFeedback(
+          Array.isArray(feedbackData?.feedback)
+            ? feedbackData.feedback.filter((item) => item && typeof item === "object")
+            : [],
+        );
       } catch (error) {
         if (!cancelled) {
           setFeaturedFeedback([]);
@@ -1483,12 +1507,13 @@ const Homepage = () => {
             <div className="min-w-0">
               {featuredFeedback.length ? (
                 <div className="relative mt-4 overflow-hidden rounded-[1.25rem]">
-                  <AnimatePresence initial={false} mode="wait">
+                  <AnimatePresence initial={false} mode="popLayout">
                     <motion.div
-                      key={feedbackSlideIndex}
+                      key={safeFeedbackSlideIndex}
                       drag="x"
                       dragConstraints={{ left: 0, right: 0 }}
                       dragElastic={0.14}
+                      onPointerDown={pauseFeedbackAutoplay}
                       onDragEnd={(_, info) => {
                         if (info.offset.x < -45 || info.velocity.x < -450) moveFeedbackSlide(1);
                         else if (info.offset.x > 45 || info.velocity.x > 450) moveFeedbackSlide(-1);
@@ -1497,7 +1522,7 @@ const Homepage = () => {
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: -28 }}
                       transition={{ duration: reduceMotion ? 0 : 0.26, ease: "easeOut" }}
-                      className="grid touch-pan-y gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                      className="grid min-h-[230px] touch-pan-y gap-3 sm:min-h-[245px] sm:grid-cols-2 lg:grid-cols-3"
                       aria-live="polite"
                     >
                   {activeFeedbackSlide.map((item) => (
@@ -1554,7 +1579,7 @@ const Homepage = () => {
                       </button>
                       <div className="flex items-center gap-1.5" aria-label="Feedback slides">
                         {feedbackSlides.map((_, index) => (
-                          <button key={index} type="button" onClick={() => setFeedbackSlideIndex(index)} className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${index === feedbackSlideIndex ? "w-6 bg-teal-500" : "w-1.5 bg-teal-100 hover:bg-teal-300"}`} aria-label={`Go to feedback slide ${index + 1}`} aria-current={index === feedbackSlideIndex ? "true" : undefined} />
+                          <button key={index} type="button" onClick={() => goToFeedbackSlide(index)} className={`h-1.5 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 ${index === safeFeedbackSlideIndex ? "w-6 bg-teal-500" : "w-1.5 bg-teal-100 hover:bg-teal-300"}`} aria-label={`Go to feedback slide ${index + 1}`} aria-current={index === safeFeedbackSlideIndex ? "true" : undefined} />
                         ))}
                       </div>
                       <button type="button" onClick={() => moveFeedbackSlide(1)} className="grid h-8 w-8 place-items-center rounded-full border border-teal-100 bg-white text-teal-700 transition hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400" aria-label="Next feedback">
