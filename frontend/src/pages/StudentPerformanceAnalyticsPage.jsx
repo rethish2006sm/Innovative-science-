@@ -20,7 +20,7 @@ import {
   X,
   AlertCircle
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { getStoredAuth } from '../authStorage'
 import LoadingState from '../components/LoadingState'
@@ -83,23 +83,23 @@ const displayAccuracy = (value) => {
   return accuracy === null ? '—' : `${accuracy}%`
 }
 
-const analyticsCacheKey = (range) => {
+const analyticsCacheKey = (range, studentId = '') => {
   const auth = getStoredAuth()
-  const userId = auth?.user?._id || auth?.user?.id || 'current'
+  const userId = studentId || auth?.user?._id || auth?.user?.id || 'current'
   return `student-performance-analytics:${userId}:${range}`
 }
 
-const readAnalyticsCache = (range) => {
+const readAnalyticsCache = (range, studentId = '') => {
   try {
-    return JSON.parse(sessionStorage.getItem(analyticsCacheKey(range)) || 'null')
+    return JSON.parse(sessionStorage.getItem(analyticsCacheKey(range, studentId)) || 'null')
   } catch {
     return null
   }
 }
 
-const writeAnalyticsCache = (range, value) => {
+const writeAnalyticsCache = (range, value, studentId = '') => {
   try {
-    sessionStorage.setItem(analyticsCacheKey(range), JSON.stringify(value))
+    sessionStorage.setItem(analyticsCacheKey(range, studentId), JSON.stringify(value))
   } catch {
     // Session storage is an optional fast-render cache.
   }
@@ -424,10 +424,12 @@ const Modal = ({ children, onClose, title }) => {
 // ------------------------------------------
 
 const StudentPerformanceAnalyticsPage = () => {
+  const [searchParams] = useSearchParams()
+  const studentId = searchParams.get('studentId') || ''
   const [range, setRange] = useState('30')
 
-  const [data, setData] = useState(() => readAnalyticsCache(range))
-  const [loading, setLoading] = useState(() => !readAnalyticsCache(range))
+  const [data, setData] = useState(() => readAnalyticsCache(range, studentId))
+  const [loading, setLoading] = useState(() => !readAnalyticsCache(range, studentId))
   const [error, setError] = useState('')
 
   const [refreshKey, setRefreshKey] = useState(0)
@@ -446,13 +448,14 @@ const StudentPerformanceAnalyticsPage = () => {
     let active = true
 
     const fetchAnalytics = async () => {
-      const cached = readAnalyticsCache(range)
+      const cached = readAnalyticsCache(range, studentId)
       if (cached && active) setData(cached)
       setLoading(true)
       setError('')
 
       try {
         const params = new URLSearchParams({ range })
+        if (studentId) params.set('studentId', studentId)
 
         const result = await apiRequest(
           `/api/progress/analytics?${params.toString()}`,
@@ -461,7 +464,7 @@ const StudentPerformanceAnalyticsPage = () => {
 
         if (active) {
           setData(result)
-          writeAnalyticsCache(range, result)
+          writeAnalyticsCache(range, result, studentId)
           setSelectedTrendPoint(null)
             setSelectedBreakdown(null)
         }
@@ -481,7 +484,7 @@ const StudentPerformanceAnalyticsPage = () => {
     return () => {
       active = false
     }
-  }, [range, refreshKey])
+  }, [range, refreshKey, studentId])
 
   // ----------------------------------------
   // SAFE DATA

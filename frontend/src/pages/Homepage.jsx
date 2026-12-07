@@ -487,6 +487,7 @@ const Homepage = () => {
   );
   const [chapters, setChapters] = useState([]);
   const [dailyStreakData, setDailyStreakData] = useState(null);
+  const [adminDailyReportCount, setAdminDailyReportCount] = useState(0);
   const [featuredFeedback, setFeaturedFeedback] = useState([]);
   const [selectedFeedback, setSelectedFeedback] = useState(null);
   const [feedbackSlideIndex, setFeedbackSlideIndex] = useState(0);
@@ -753,6 +754,36 @@ const Homepage = () => {
       cancelIdleLoad();
     };
   }, [auth?.token, refreshTick]);
+
+  useEffect(() => {
+    if (!auth?.user?.isAdmin) {
+      setAdminDailyReportCount(0);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const loadAdminReportCount = async () => {
+      try {
+        const result = await apiRequest('/api/admin/daily-streak/reports', { cache: 'no-store' });
+        if (!cancelled) {
+          setAdminDailyReportCount((result.reports || []).filter((report) => report.status === 'open').length);
+        }
+      } catch {
+        if (!cancelled) setAdminDailyReportCount(0);
+      }
+    };
+
+    loadAdminReportCount();
+    window.addEventListener('innovative-science-daily-report-created', loadAdminReportCount);
+    window.addEventListener('innovative-science-daily-report-updated', loadAdminReportCount);
+    window.addEventListener('innovative-science-daily-report-deleted', loadAdminReportCount);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('innovative-science-daily-report-created', loadAdminReportCount);
+      window.removeEventListener('innovative-science-daily-report-updated', loadAdminReportCount);
+      window.removeEventListener('innovative-science-daily-report-deleted', loadAdminReportCount);
+    };
+  }, [auth?.user?.isAdmin]);
 
   useEffect(() => {
     if (!auth?.user?.classId) {
@@ -1140,6 +1171,15 @@ const Homepage = () => {
                   Practice today
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
+                {auth?.user?.isAdmin && adminDailyReportCount > 0 && (
+                  <Link
+                    to="/daily-streak/admin-reports"
+                    className="absolute right-0 top-11 inline-flex animate-bounce items-center gap-1 rounded-full bg-rose-600 px-2.5 py-1.5 text-[9px] font-black text-white shadow-[0_0_18px_rgba(244,63,94,.7)] transition hover:bg-rose-700 min-[380px]:text-[10px]"
+                  >
+                    {adminDailyReportCount} report{adminDailyReportCount === 1 ? '' : 's'}
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
               </div>
 
               {/* Timeline-style weekly tracker */}

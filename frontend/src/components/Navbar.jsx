@@ -594,6 +594,7 @@ const Navbar = () => {
     }
   });
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [adminOpenReportCount, setAdminOpenReportCount] = useState(0);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -669,15 +670,7 @@ const Navbar = () => {
       (!hideContactForStudent || item.name !== 'Contact')
   );
 
-  const primaryDesktopNavItems = desktopNavItems.filter(
-    (item) =>
-      [
-        'Chapters',
-        'Question Bank',
-        'PYQs',
-        'Battle Mode',
-      ].includes(item.name)
-  );
+  const primaryDesktopNavItems = [];
 
   const moreDesktopNavItems = [
     aboutNavItem,
@@ -777,6 +770,34 @@ const Navbar = () => {
       cancelled = true;
       window.clearInterval(timer);
       window.removeEventListener('notifications:read-all', handleNotificationsRead);
+    };
+  }, [auth?.token, auth?.user?.isAdmin]);
+
+  useEffect(() => {
+    if (!auth?.token || !auth?.user?.isAdmin) {
+      setAdminOpenReportCount(0);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const loadAdminOpenReports = async () => {
+      const result = await apiRequest('/api/admin/daily-streak/reports', { cache: 'no-store' }).catch(() => null);
+      if (!cancelled) {
+        setAdminOpenReportCount((result?.reports || []).filter((report) => report.status === 'open').length);
+      }
+    };
+
+    loadAdminOpenReports();
+    const refreshTimer = window.setInterval(loadAdminOpenReports, 10000);
+    window.addEventListener('innovative-science-daily-report-created', loadAdminOpenReports);
+    window.addEventListener('innovative-science-daily-report-updated', loadAdminOpenReports);
+    window.addEventListener('innovative-science-daily-report-deleted', loadAdminOpenReports);
+    return () => {
+      cancelled = true;
+      window.clearInterval(refreshTimer);
+      window.removeEventListener('innovative-science-daily-report-created', loadAdminOpenReports);
+      window.removeEventListener('innovative-science-daily-report-updated', loadAdminOpenReports);
+      window.removeEventListener('innovative-science-daily-report-deleted', loadAdminOpenReports);
     };
   }, [auth?.token, auth?.user?.isAdmin]);
 
@@ -958,13 +979,20 @@ const Navbar = () => {
           duration: shouldReduceMotion ? 0 : 0.45,
           ease: [0.22, 1, 0.36, 1],
         }}
-        className="navbar-shell isolate fixed left-0 top-0 z-[100] w-full overflow-visible border-b border-white/[.08] bg-[#050A14]/98 shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-3xl transition-colors duration-200"
+        className={`navbar-shell isolate fixed left-0 top-0 z-[100] w-full overflow-visible border-b shadow-[0_10px_30px_rgba(0,0,0,.38)] backdrop-blur-3xl transition-colors duration-300 ${adminOpenReportCount > 0 ? 'navbar-shell-alert ring-2 ring-red-400/40' : 'border-white/[.08]'}`}
       >
 
         <StreakEffects
           tier={navbarTier}
           reducedMotion={shouldReduceMotion}
         />
+
+        {adminOpenReportCount > 0 && (
+          <div
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-red-800 via-rose-600 to-red-800 opacity-95"
+            aria-hidden="true"
+          />
+        )}
 
         {/* ==================================================
             CONTENT CONTAINER
@@ -1230,7 +1258,7 @@ const Navbar = () => {
 
             <div className="navbar-scroll hidden min-w-0 flex-1 items-center justify-start gap-1 overflow-x-auto xl:flex xl:gap-1.5 xl:justify-end xl:gap-2">
 
-              {primaryDesktopNavItems.map((item) => (
+              {primaryDesktopNavItems.filter((item) => item.name !== 'Battle Mode').map((item) => (
                 <div key={item.name} className="shrink-0">
 
                   <NavLink to={item.path}>
@@ -1381,7 +1409,7 @@ const Navbar = () => {
 
               {/* MORE MENU */}
 
-              <div ref={moreMenuRef} className="relative order-1">
+              {false && <div ref={moreMenuRef} className="relative order-1">
 
                 <button
                   type="button"
@@ -1443,7 +1471,7 @@ const Navbar = () => {
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
+              </div>}
             </div>
 
             {/* ==================================================
@@ -1487,6 +1515,23 @@ const Navbar = () => {
             ================================================== */}
 
             <div className="hidden shrink-0 items-center gap-2 xl:flex">
+
+              {/* DESKTOP NOTIFICATIONS */}
+
+              {auth && (
+                <NavLink
+                  to="/notifications"
+                  className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition hover:border-teal-400/40 hover:bg-white/10 hover:text-white"
+                  aria-label={`Open notifications${unreadNotificationCount ? `, ${unreadNotificationCount} unread` : ''}`}
+                >
+                  <Bell className="h-[18px] w-[18px]" strokeWidth={2.3} />
+                  {unreadNotificationCount > 0 && (
+                    <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-red-500 px-1 text-center text-[9px] font-black leading-4 text-white shadow-[0_0_10px_rgba(239,68,68,.65)]">
+                      {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                    </span>
+                  )}
+                </NavLink>
+              )}
 
               {/* ADMIN */}
 

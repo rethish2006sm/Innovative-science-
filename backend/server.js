@@ -1025,6 +1025,23 @@ const reportSchema = new mongoose.Schema(
       ref: 'ObjectiveQuestion',
       default: null,
     },
+    source: {
+      type: String,
+      enum: ['practice', 'daily-streak'],
+      default: 'practice',
+      index: true,
+    },
+    challengeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'DailyChallenge',
+      default: null,
+    },
+    localDate: { type: String, default: '' },
+    selectedAnswer: { type: mongoose.Schema.Types.Mixed, default: null },
+    correctAnswer: { type: mongoose.Schema.Types.Mixed, default: null },
+    resolutionMessage: { type: String, trim: true, maxlength: 2000, default: '' },
+    resolvedAt: { type: Date, default: null },
+    resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     reason: {
       type: String,
       required: true,
@@ -7891,15 +7908,22 @@ const buildStudentAnalytics = async ({ userId, timezone, range = '30' }) => {
   const today = localDateForTimezone(timezone)
   const rangeDays = range === 'all' ? null : Math.max(1, Math.min(365, Number(range) || 30))
   const earliestDate = rangeDays ? new Date(Date.now() - (rangeDays * 3 * 86400000)) : new Date(0)
-  const [dailyChallenges, streak, eligibleChapterIds] = await Promise.all([
-    DailyChallenge.find({ user: userId, subject: getActiveScience(), createdAt: { $gte: earliestDate } })
-      .select('localDate createdAt questionIds answers status attemptedCount correctCount score completedAt')
-      .sort({ localDate: 1 })
-      .limit(400)
+  const [practiceAttempts, dailyChallenges, streak] = await Promise.all([
+    PracticeAttempt.find({ user: userId, createdAt: { $gte: earliestDate } })
+      .select('attemptType sourceName createdAt questionBreakdown')
+      .sort({ createdAt: 1, _id: 1 })
+      .limit(5000)
       .lean(),
-    StudentStreak.findOne({ user: userId, subject: getActiveScience() }).select('currentStreak longestStreak').lean(),
-    getEligibleDailyChapterIds(userId),
+    DailyChallenge.find({ user: userId, subject: getActiveScience(), createdAt: { $gte: earliestDate } })
+      .select('localDate status attemptedCount correctCount questionIds answers createdAt')
+      .sort({ localDate: 1, _id: 1 })
+      .limit(5000)
+      .lean(),
+    StudentStreak.findOne({ user: userId, subject: getActiveScience() })
+      .select('currentStreak longestStreak lastCreditedDate')
+      .lean(),
   ])
+  const eligibleChapterIds = []
   const eligibleChapters = await Chapter.find({ _id: { $in: eligibleChapterIds } })
     .select('_id number name')
     .lean()
@@ -7956,7 +7980,30 @@ const buildStudentAnalytics = async ({ userId, timezone, range = '30' }) => {
     })
   })
 
-  const selectedRecords = records
+  const practiceRecords = practiceAttempts.flatMap((attempt) => (attempt.questionBreakdown || []).map((question, index) => ({
+    key: String(question.questionId || `${attempt._id}:${index}`),
+    source: attempt.attemptType === 'test' ? 'test' : 'practice',
+    sourceName: attempt.sourceName || '',
+    attemptedAt: attempt.createdAt,
+    localDate: analyticsLocalDate(attempt.createdAt, timezone),
+    questionId: String(question.questionId || ''),
+    chapterId: question.chapterId ? String(question.chapterId) : '',
+    chapterNumber: question.chapterNumber || 0,
+    chapterName: question.chapterName || '',
+    topicId: question.topicId ? String(question.topicId) : '',
+    topicName: question.topicName || '',
+    objectiveTypeId: question.objectiveTypeId ? String(question.objectiveTypeId) : '',
+    questionType: question.questionType || '',
+    status: question.status,
+    selectedAnswer: question.selectedAnswer,
+    correctAnswer: question.correctAnswer || '',
+    timeTakenMs: Number.isFinite(Number(question.timeTakenMs)) ? Number(question.timeTakenMs) : null,
+  }))).filter((record) => record.status === 'correct' || record.status === 'wrong')
+  const uniqueRecords = new Map()
+  records.forEach((record) => uniqueRecords.set(record.key, record))
+  practiceRecords.forEach((record) => uniqueRecords.set(record.key, record))
+
+  const selectedRecords = [...uniqueRecords.values()]
     .sort((left, right) => new Date(left.attemptedAt || 0) - new Date(right.attemptedAt || 0))
   const currentStart = rangeDays ? analyticsDateDifference(today, today) - rangeDays + 1 : null
   const inCurrentWindow = (record, startOffset = 0, days = rangeDays) => {
@@ -8045,14 +8092,15 @@ const buildStudentAnalytics = async ({ userId, timezone, range = '30' }) => {
   const timedCorrect = current.filter((item) => item.status === 'correct' && Number.isFinite(item.timeTakenMs) && item.timeTakenMs > 0 && item.timeTakenMs <= 3600000).map((item) => item.timeTakenMs)
   const timedWrong = current.filter((item) => item.status === 'wrong' && Number.isFinite(item.timeTakenMs) && item.timeTakenMs > 0 && item.timeTakenMs <= 3600000).map((item) => item.timeTakenMs)
   const periodChange = currentStats.accuracy !== null && previousStats.accuracy !== null ? currentStats.accuracy - previousStats.accuracy : null
-  const dailyChallengeStats = dailyChallenges.reduce((summary, challenge) => {
-    summary.total += 1
-    if (challenge.status === 'completed') summary.completed += 1
-    summary.attempted += Number(challenge.attemptedCount || 0)
-    summary.correct += Number(challenge.correctCount || 0)
-    summary.bestScore = Math.max(summary.bestScore, Number(challenge.score || 0))
-    return summary
-  }, { total: 0, completed: 0, attempted: 0, correct: 0, bestScore: 0 })
+  const dailyChallengeWindow = dailyChallenges.filter((challenge) => inCurrentWindow({ localDate: challenge.localDate }, 0, rangeDays))
+  const dailyChallengeStats = {
+    total: dailyChallengeWindow.length,
+    completed: dailyChallengeWindow.filter((challenge) => challenge.status === 'completed').length,
+    attempted: dailyChallengeWindow.reduce((sum, challenge) => sum + safeNumber(challenge.attemptedCount ?? challenge.answers?.length), 0),
+    correct: dailyChallengeWindow.reduce((sum, challenge) => sum + safeNumber(challenge.correctCount ?? challenge.answers?.filter((answer) => answer.isCorrect).length), 0),
+    bestScore: dailyChallengeWindow.reduce((best, challenge) => Math.max(best, safeNumber(challenge.correctCount ?? challenge.answers?.filter((answer) => answer.isCorrect).length)), 0),
+    accuracy: null,
+  }
   dailyChallengeStats.accuracy = dailyChallengeStats.attempted
     ? Math.round((dailyChallengeStats.correct / dailyChallengeStats.attempted) * 100)
     : null
@@ -8061,12 +8109,12 @@ const buildStudentAnalytics = async ({ userId, timezone, range = '30' }) => {
   const recommendations = []
   reliableChapters.filter((item) => item.accuracy < 50).slice(0, 3).forEach((item) => recommendations.push({ title: `Revise ${item.label}`, description: `Your accuracy is ${item.accuracy}% across ${item.attempted} answered questions. Review the chapter, then practise again.`, category: 'chapter', priority: 'high', reason: 'Accuracy below 50% with enough attempts.', actionLabel: 'Practice chapter', actionUrl: item.actionUrl }))
   reliableTopics.filter((item) => item.accuracy < 70).slice(0, 3).forEach((item) => recommendations.push({ title: `Practise ${item.label}`, description: `${item.accuracy}% accuracy across ${item.attempted} answered questions shows this topic needs another focused attempt.`, category: 'topic', priority: 'medium', reason: 'Topic accuracy is below 70%.', actionLabel: 'Review topic', actionUrl: '' }))
-  if (currentStats.total && currentStats.skipped / currentStats.total >= 0.2) recommendations.push({ title: 'Attempt more questions', description: `${currentStats.skipped} questions were skipped in this period. Try answering more after reviewing difficult concepts.`, category: 'habit', priority: 'medium', reason: 'Skipped-question share is at least 20%.', actionLabel: 'Continue practice', actionUrl: '/daily-streak/dailypractice' })
-  if (!recommendations.length && periodChange !== null && periodChange > 0) recommendations.push({ title: 'Keep the momentum', description: `Your accuracy is up ${periodChange} percentage points compared with the previous period. Maintain a regular practice routine.`, category: 'progress', priority: 'low', reason: 'Current accuracy is higher than the previous comparable period.', actionLabel: 'Practise today', actionUrl: '/daily-streak/dailypractice' })
-  if (!currentStats.total) recommendations.push({ title: 'Start building your baseline', description: 'Complete some Daily Streak questions before drawing performance conclusions.', category: 'data', priority: 'medium', reason: 'No attempts in the selected period.', actionLabel: 'Start practice', actionUrl: '/daily-streak/dailypractice' })
+  if (currentStats.total && currentStats.skipped / currentStats.total >= 0.2) recommendations.push({ title: 'Attempt more questions', description: `${currentStats.skipped} questions were skipped in this period. Try answering more after reviewing difficult concepts.`, category: 'habit', priority: 'medium', reason: 'Skipped-question share is at least 20%.', actionLabel: 'Continue practice', actionUrl: '/chapters' })
+  if (!recommendations.length && periodChange !== null && periodChange > 0) recommendations.push({ title: 'Keep the momentum', description: `Your accuracy is up ${periodChange} percentage points compared with the previous period. Maintain a regular practice routine.`, category: 'progress', priority: 'low', reason: 'Current accuracy is higher than the previous comparable period.', actionLabel: 'Practise today', actionUrl: '/chapters' })
+  if (!currentStats.total) recommendations.push({ title: 'Start building your baseline', description: 'Attempt questions from a chapter, test, or the question bank to build your performance history.', category: 'data', priority: 'medium', reason: 'No non-daily attempts in the selected period.', actionLabel: 'Start practice', actionUrl: '/chapters' })
 
   return {
-    range: rangeDays || 'all', source: 'daily-streak',
+    range: rangeDays || 'all', source: 'practice',
     summary: { ...currentStats, accuracyChange: periodChange, activeDays, currentStreak: Number(streak?.currentStreak || 0), longestStreak: Number(streak?.longestStreak || 0) },
     dailyComparison: { today: stats(selectedRecords.filter((item) => item.localDate === today)), yesterday: stats(selectedRecords.filter((item) => item.localDate === previousLocalDate(today))) },
     periodComparison: { current: currentStats, previous: previousStats, accuracyChange: periodChange },
@@ -8077,10 +8125,10 @@ const buildStudentAnalytics = async ({ userId, timezone, range = '30' }) => {
     activityTrend: accuracyTrend.map((item) => ({ date: item.date, attempted: item.attempted, correct: item.correct, wrong: item.wrong, accuracy: item.accuracy })),
     consistency: { activeDays, averageQuestionsPerActiveDay: activeDays ? Math.round(currentStats.total / activeDays) : 0, currentStreak: Number(streak?.currentStreak || 0), longestStreak: Number(streak?.longestStreak || 0) },
     dailyChallengeStats,
-    eligibleChapters: orderedEligibleChapters,
+    eligibleChapters: [],
     recommendations,
     recentAttempts: selectedRecords.slice(-20).reverse().map((item) => ({ source: item.source, date: item.localDate, status: item.status, chapterName: item.chapterName, topicName: item.topicName, questionType: analyticsQuestionTypeLabel(item.questionType) })),
-    dataAvailability: { hasDailyStreak: selectedRecords.length > 0, hasTiming: validTimes.length > 0, minimumReliableSample: 5 },
+    dataAvailability: { hasDailyStreak: dailyChallenges.length > 0, hasTiming: validTimes.length > 0, minimumReliableSample: 5 },
   }
 }
 
@@ -8335,6 +8383,44 @@ app.get('/api/admin/students', authRequired, adminRequired, async (req, res) => 
   }
 })
 
+app.get('/api/admin/streaks', authRequired, adminRequired, async (req, res) => {
+  try {
+    const users = await User.find({ isAdmin: false })
+      .select('name email phoneNumber classId totalBrainCells totalMarks totalCorrect totalAttempts')
+      .populate('classId', 'name')
+      .sort({ name: 1, _id: 1 })
+      .lean()
+    const timezone = dailyTimezone(req)
+    const today = localDateForTimezone(timezone)
+    await Promise.all(users.map((user) => syncExpiredStreakBreak(user._id, today, timezone)))
+    const streaks = await StudentStreak.find({ user: { $in: users.map((user) => user._id) }, subject: getActiveScience() })
+      .select('user currentStreak longestStreak lastCreditedDate streakBrokenAt restoreKeys')
+      .lean()
+    const streakByUserId = new Map(streaks.map((streak) => [String(streak.user), streak]))
+
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      students: users.map((user) => {
+        const streak = streakByUserId.get(String(user._id)) || {}
+        const lastCreditedDate = String(streak.lastCreditedDate || '')
+        const currentStreakIsActive = lastCreditedDate === today || lastCreditedDate === previousLocalDate(today)
+        return {
+          ...buildAdminStudentRow(user),
+          currentStreak: currentStreakIsActive ? Number(streak.currentStreak || 0) : 0,
+          longestStreak: Number(streak.longestStreak || 0),
+          lastCreditedDate: streak.lastCreditedDate || null,
+          streakBroken: Boolean(streak.streakBrokenAt && Number(streak.currentStreak || 0) === 0),
+          restoreKeys: Number(streak.restoreKeys || 0),
+        }
+      }),
+      totalStudents: users.length,
+    })
+  } catch (error) {
+    console.error('Admin streak student list failed:', error.message)
+    res.status(500).json({ message: 'Could not load the daily streak student list.' })
+  }
+})
+
 app.get('/api/admin/student-details', authRequired, adminRequired, async (req, res) => {
   try {
     const search = String(req.query.search || '').trim()
@@ -8355,6 +8441,7 @@ app.get('/api/admin/student-details', authRequired, adminRequired, async (req, r
     }
     if (bloodGroup) query.bloodGroup = bloodGroup
     if (city) query.city = city
+    if (filters.length) query.$and = filters
 
     const users = await User.find(query)
       .select('name email phoneNumber city state area schoolName bloodGroup dateOfBirth gender gameId createdAt')
@@ -8974,8 +9061,8 @@ app.patch('/api/admin/students/:id/class', authRequired, adminRequired, async (r
 
 app.get('/api/admin/reports', authRequired, adminRequired, async (req, res) => {
   try {
-    const reports = await Report.find()
-      .select('user objectiveType chapterId questionId reason details status createdAt')
+    const reports = await Report.find({ source: { $ne: 'daily-streak' } })
+      .select('user objectiveType chapterId questionId reason details status source createdAt')
       .sort({ createdAt: -1 })
       .limit(Math.min(Math.max(Number(req.query.limit) || 100, 1), 500))
       .populate([
@@ -9009,6 +9096,76 @@ app.get('/api/admin/reports', authRequired, adminRequired, async (req, res) => {
     res.json({ reports })
   } catch (error) {
     res.status(500).json({ message: 'Could not load reports.' })
+  }
+})
+
+app.get('/api/admin/daily-streak/reports', authRequired, adminRequired, async (req, res) => {
+  try {
+    const reports = await Report.find({ source: 'daily-streak' })
+      .sort({ createdAt: -1 })
+      .limit(Math.min(Math.max(Number(req.query.limit) || 100, 1), 500))
+      .populate([
+        { path: 'user', select: 'name email classId', populate: { path: 'classId', select: 'name' } },
+        { path: 'questionId', select: 'question options correctOption correctOptions objectiveType', populate: { path: 'objectiveType', select: 'type topic', populate: { path: 'topic', select: 'name chapter', populate: { path: 'chapter', select: 'number name' } } } },
+      ])
+      .lean()
+    res.set('Cache-Control', 'no-store')
+    res.json({ reports })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not load Daily Streak reports.' })
+  }
+})
+
+app.patch('/api/admin/daily-streak/reports/:id/correct', authRequired, adminRequired, async (req, res) => {
+  try {
+    const report = await Report.findOne({ _id: req.params.id, source: 'daily-streak' }).populate('user', 'name email')
+    if (!report) return res.status(404).json({ message: 'Daily Streak report not found.' })
+    const resolutionMessage = String(req.body?.message || '').trim().slice(0, 2000)
+    if (!resolutionMessage) return res.status(400).json({ message: 'Write a message for the student before correcting the report.' })
+
+    report.status = 'resolved'
+    report.resolutionMessage = resolutionMessage
+    report.resolvedAt = new Date()
+    report.resolvedBy = req.user._id
+    await report.save()
+    emitSocketEvent('daily-streak-report-updated', { reportId: String(report._id) })
+
+    const title = 'Daily Streak report corrected'
+    const link = '/daily-streak'
+    const notification = await Notification.create({
+      recipient: report.user._id,
+      type: 'DAILY_STREAK_REPORT_RESOLVED',
+      title,
+      message: resolutionMessage,
+      link,
+      source: `daily-streak-report-${report._id}`,
+    })
+    const popupMessage = await Message.create({
+      createdBy: req.user._id,
+      targetType: 'user',
+      targetUserIds: [report.user._id],
+      subject: title,
+      body: resolutionMessage,
+      audienceCount: 1,
+      sentUserEmails: [report.user.email || ''],
+    })
+    let push = { sent: 0, registered: 0, failed: 0, removed: 0 }
+    try {
+      push = await sendWebPushToUsers([report.user._id], {
+        title,
+        body: resolutionMessage,
+        url: link,
+        tag: `daily-streak-report-${report._id}`,
+      })
+      if (push.sent) await Notification.updateOne({ _id: notification._id }, { $set: { pushSentAt: new Date() } })
+    } catch (pushError) {
+      console.warn(`Daily Streak report push failed: ${pushError.message}`)
+    }
+
+    res.json({ report: report.toObject(), notification, popupMessage: publicMessage(popupMessage), push })
+  } catch (error) {
+    console.error('Daily Streak report correction failed:', error.message)
+    res.status(500).json({ message: 'Could not correct the Daily Streak report.' })
   }
 })
 
@@ -10213,6 +10370,125 @@ app.post('/api/reports', authRequired, async (req, res) => {
     })
   } catch (error) {
     res.status(500).json({ message: 'Could not send report.' })
+  }
+})
+
+app.get('/api/daily-streak/reports', authRequired, async (req, res) => {
+  try {
+    const reports = await Report.find({ user: req.user._id, source: 'daily-streak' })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .populate({ path: 'questionId', select: 'question options objectiveType', populate: { path: 'objectiveType', select: 'type topic', populate: { path: 'topic', select: 'name chapter', populate: { path: 'chapter', select: 'number name' } } } })
+      .lean()
+    res.set('Cache-Control', 'no-store')
+    res.json({ reports })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not load your Daily Streak reports.' })
+  }
+})
+
+app.post('/api/daily-streak/reports', authRequired, async (req, res) => {
+  try {
+    const questionId = String(req.body?.questionId || '').trim()
+    const challengeId = String(req.body?.challengeId || '').trim()
+    const reason = String(req.body?.reason || '').trim()
+    const details = String(req.body?.details || '').trim()
+    if (!questionId || !reason) return res.status(400).json({ message: 'Question and report reason are required.' })
+    if (details.length > 1000) return res.status(400).json({ message: 'Report details are too long.' })
+
+    const challengeQuery = { user: req.user._id, subject: getActiveScience(), questionIds: questionId }
+    if (challengeId) challengeQuery._id = challengeId
+    const challenge = await DailyChallenge.findOne(challengeQuery).sort({ createdAt: -1 }).lean()
+    if (!challenge) return res.status(404).json({ message: 'Daily Streak question not found.' })
+    const question = await ObjectiveQuestion.findById(questionId)
+      .populate({ path: 'objectiveType', populate: { path: 'topic', populate: { path: 'chapter' } } })
+      .lean()
+    if (!question) return res.status(404).json({ message: 'Question not found.' })
+    const answer = (challenge.answers || []).find((item) => String(item.questionId) === questionId)
+
+    const report = await Report.create({
+      user: req.user._id,
+      source: 'daily-streak',
+      challengeId: challenge._id,
+      localDate: challenge.localDate || '',
+      objectiveType: question.objectiveType?._id || null,
+      chapterId: question.objectiveType?.topic?.chapter?._id || null,
+      questionId: question._id,
+      selectedAnswer: answer?.selectedAnswer ?? req.body?.selectedAnswer ?? null,
+      correctAnswer: Number.isInteger(question.correctOption) ? question.options?.[question.correctOption] || null : null,
+      reason,
+      details,
+    })
+
+    let adminNotifications = []
+    let adminPush = { sent: 0, registered: 0, failed: 0, removed: 0 }
+    try {
+      const student = await User.findById(req.user._id).select('name email').lean()
+      const admins = await User.find({ isAdmin: true }).select('_id').lean()
+      const title = 'New Daily Streak question report'
+      const message = `${student?.name || student?.email || 'A student'} reported a Daily Streak question.`
+      adminNotifications = admins.length
+        ? await Notification.insertMany(admins.map((admin) => ({
+            recipient: admin._id,
+            type: 'DAILY_STREAK_REPORT_CREATED',
+            title,
+            message,
+            link: '/daily-streak',
+            source: `daily-streak-report-created-${report._id}`,
+          })))
+        : []
+      if (admins.length) {
+        adminPush = await sendWebPushToUsers(admins.map((admin) => admin._id), {
+          title,
+          body: message,
+          url: '/daily-streak',
+          tag: `daily-streak-report-created-${report._id}`,
+        })
+        if (adminPush.sent && adminNotifications.length) {
+          await Notification.updateMany(
+            { _id: { $in: adminNotifications.map((notification) => notification._id) } },
+            { $set: { pushSentAt: new Date() } },
+          )
+        }
+      }
+    } catch (notificationError) {
+      console.warn(`Daily Streak admin report notification failed: ${notificationError.message}`)
+    }
+
+    emitSocketEvent('daily-streak-report-created', { reportId: String(report._id) })
+    res.status(201).json({ report, message: 'Your report was sent to the admin.', adminNotifications, adminPush })
+  } catch (error) {
+    console.error('Daily Streak report creation failed:', error.message)
+    res.status(500).json({ message: 'Could not send the Daily Streak report.' })
+  }
+})
+
+app.patch('/api/daily-streak/reports/:id', authRequired, async (req, res) => {
+  try {
+    const report = await Report.findOne({ _id: req.params.id, user: req.user._id, source: 'daily-streak' })
+    if (!report) return res.status(404).json({ message: 'Report not found.' })
+    if (report.status === 'resolved') return res.status(400).json({ message: 'Resolved reports cannot be edited.' })
+    const reason = String(req.body?.reason || '').trim()
+    const details = String(req.body?.details || '').trim()
+    if (!reason) return res.status(400).json({ message: 'Choose a report reason.' })
+    report.reason = reason
+    report.details = details.slice(0, 1000)
+    await report.save()
+    emitSocketEvent('daily-streak-report-updated', { reportId: String(report._id) })
+    res.json({ report, message: 'Report updated.' })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not update the report.' })
+  }
+})
+
+app.delete('/api/daily-streak/reports/:id', authRequired, async (req, res) => {
+  try {
+    const report = await Report.findOneAndDelete({ _id: req.params.id, user: req.user._id, source: 'daily-streak', status: 'open' })
+    if (!report) return res.status(404).json({ message: 'Open report not found.' })
+    emitSocketEvent('daily-streak-report-deleted', { reportId: String(report._id) })
+    res.json({ message: 'Report deleted.' })
+  } catch (error) {
+    res.status(500).json({ message: 'Could not delete the report.' })
   }
 })
 

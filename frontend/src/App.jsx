@@ -45,6 +45,8 @@ const welcomeAnimationPreload = import('./pages/WelcomeAnimationPage')
 const WelcomeAnimationPage = lazy(() => welcomeAnimationPreload)
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'))
 const DailyStreakPage = lazy(() => import('./pages/DailyStreakPage'))
+const DailyStreakReportsPage = lazy(() => import('./pages/DailyStreakReportsPage'))
+const AdminDailyStreakReportsPage = lazy(() => import('./pages/AdminDailyStreakReportsPage'))
 const DailyPracticePage = lazy(() => import('./pages/DailyPracticePage'))
 const Matchthefollowing = lazy(() => import('./pages/Matchthefollowing'))
 const MCQs = lazy(() => import('./pages/MCQs'))
@@ -624,6 +626,18 @@ const AppLayout = () => {
       window.dispatchEvent(new CustomEvent('innovative-science-class-roster-updated', { detail }))
     }
 
+    const dispatchDailyStreakReportCreated = (detail) => {
+      window.dispatchEvent(new CustomEvent('innovative-science-daily-report-created', { detail }))
+    }
+
+    const dispatchDailyStreakReportUpdated = (detail) => {
+      window.dispatchEvent(new CustomEvent('innovative-science-daily-report-updated', { detail }))
+    }
+
+    const dispatchDailyStreakReportDeleted = (detail) => {
+      window.dispatchEvent(new CustomEvent('innovative-science-daily-report-deleted', { detail }))
+    }
+
     const dispatchBattlePresenceUpdate = (detail) => {
       window.dispatchEvent(new CustomEvent('innovative-science-battle-presence-updated', { detail }))
     }
@@ -716,6 +730,9 @@ const AppLayout = () => {
     socket.on('student-progress-updated', dispatchProgressUpdate)
     socket.on('student-class-updated', syncCurrentAuthUser)
     socket.on('class-feed-updated', dispatchClassFeedUpdate)
+    socket.on('daily-streak-report-created', dispatchDailyStreakReportCreated)
+    socket.on('daily-streak-report-updated', dispatchDailyStreakReportUpdated)
+    socket.on('daily-streak-report-deleted', dispatchDailyStreakReportDeleted)
     socket.on('connect', syncBattlePresence)
     socket.on('battle:presence-update', dispatchBattlePresenceUpdate)
     socket.on('battle:presence-snapshot', dispatchBattlePresenceSnapshot)
@@ -731,6 +748,9 @@ const AppLayout = () => {
       socket.off('student-progress-updated', dispatchProgressUpdate)
       socket.off('student-class-updated', syncCurrentAuthUser)
       socket.off('class-feed-updated', dispatchClassFeedUpdate)
+      socket.off('daily-streak-report-created', dispatchDailyStreakReportCreated)
+      socket.off('daily-streak-report-updated', dispatchDailyStreakReportUpdated)
+      socket.off('daily-streak-report-deleted', dispatchDailyStreakReportDeleted)
       socket.off('connect', syncBattlePresence)
       socket.off('battle:presence-update', dispatchBattlePresenceUpdate)
       socket.off('battle:presence-snapshot', dispatchBattlePresenceSnapshot)
@@ -923,6 +943,8 @@ const AppLayout = () => {
           <Route path="/feedback" element={<Feedbackpage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
           <Route path="/daily-streak" element={<ProtectedRoute><DailyStreakPage /></ProtectedRoute>} />
+          <Route path="/daily-streak/reports" element={<ProtectedRoute><DailyStreakReportsPage /></ProtectedRoute>} />
+          <Route path="/daily-streak/admin-reports" element={<ProtectedRoute><AdminDailyStreakReportsPage /></ProtectedRoute>} />
           <Route path="/daily-streak/dailypractice" element={<ProtectedRoute><DailyPracticePage /></ProtectedRoute>} />
           <Route path="/battle-mode" element={<BattleProfileRequired><BattleWelcomePage /></BattleProfileRequired>} />
           <Route path="/battle-mode/rank" element={<BattleProfileRequired><BattleRankPage /></BattleProfileRequired>} />

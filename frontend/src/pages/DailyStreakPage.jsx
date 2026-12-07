@@ -7,7 +7,10 @@ import {
   Check,
   CheckCircle2,
   ChevronLeft,
+  ChevronRight,
+  Edit3,
   Download,
+  Flag,
   Flame,
   Gift,
   History,
@@ -17,6 +20,7 @@ import {
   RefreshCw,
   Sparkles,
   Trophy,
+  Trash2,
   X,
   Zap,
 } from "lucide-react";
@@ -53,6 +57,19 @@ const writeDailyChallengeCache = (value) => {
   }
 };
 
+const sortAdminStreakStudents = (students = []) => [...students].sort((left, right) => {
+  const currentDifference = Number(right.currentStreak || 0) - Number(left.currentStreak || 0);
+  if (currentDifference !== 0) return currentDifference;
+
+  const longestDifference = Number(right.longestStreak || 0) - Number(left.longestStreak || 0);
+  if (longestDifference !== 0) return longestDifference;
+
+  const accuracyDifference = Number(right.averagePercent || 0) - Number(left.averagePercent || 0);
+  if (accuracyDifference !== 0) return accuracyDifference;
+
+  return String(left.name || '').localeCompare(String(right.name || ''), undefined, { sensitivity: 'base' });
+});
+
 const dailyHistoryDateLabel = (localDate) => {
   const date = new Date(`${localDate}T00:00:00`);
   const today = new Date();
@@ -68,9 +85,17 @@ const dailyHistoryDateLabel = (localDate) => {
   return localDate;
 };
 
+const dailyStreakReportReasons = [
+  { value: "incorrect_question", label: "Question is wrong" },
+  { value: "incorrect_options", label: "Options are wrong" },
+  { value: "incorrect_answer", label: "Answer is wrong" },
+  { value: "other", label: "Other" },
+];
+
 const DailyStreakPage = ({ dailyPracticePage = false }) => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const isAdmin = Boolean(getStoredAuth()?.user?.isAdmin);
   const showDailyStreakBottomNav =
     pathname === "/daily-streak" && !dailyPracticePage;
   const isBottomNavVisible = useScrollDirection();
@@ -122,8 +147,92 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
   const [historyDetailLoading, setHistoryDetailLoading] = useState(false);
   const [error, setError] = useState("");
   const [analyticsPreview, setAnalyticsPreview] = useState(null);
+  const [adminStudents, setAdminStudents] = useState([]);
+  const [adminStudentsLoading, setAdminStudentsLoading] = useState(false);
+  const [adminReports, setAdminReports] = useState([]);
+  const [adminReportsLoading, setAdminReportsLoading] = useState(false);
+  const [correctingReportId, setCorrectingReportId] = useState("");
+  const [correctionMessage, setCorrectionMessage] = useState("");
+  const [studentReports, setStudentReports] = useState([]);
+  const [reportQuestion, setReportQuestion] = useState(null);
+  const [reportReason, setReportReason] = useState("incorrect_question");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportEditing, setReportEditing] = useState(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportNotice, setReportNotice] = useState("");
+
+  useEffect(() => {
+    if (!isAdmin || dailyPracticePage) return undefined;
+    let active = true;
+    setAdminStudentsLoading(true);
+    const loadAdminStudents = async () => {
+      const loadAnalysisFallback = async () => {
+        const analysis = await apiRequest('/api/admin/analysis', { cache: 'no-store' });
+        return Array.isArray(analysis.students) ? analysis.students : [];
+      };
+
+      try {
+        const result = await apiRequest('/api/admin/streaks', { cache: 'no-store' });
+        if (active && Array.isArray(result.students) && result.students.length) {
+          setAdminStudents(sortAdminStreakStudents(result.students));
+          return;
+        }
+
+        // The analysis endpoint calculates current streaks from daily
+        // challenge records and works with older backend instances too.
+        const fallbackStudents = await loadAnalysisFallback();
+        if (active) {
+          setAdminStudents(sortAdminStreakStudents(fallbackStudents));
+        }
+      } catch (loadError) {
+        try {
+          const fallbackStudents = await loadAnalysisFallback();
+          if (active) {
+            setAdminStudents(sortAdminStreakStudents(fallbackStudents));
+          }
+        } catch {
+          if (active) setError(loadError.message || 'Could not load the student list.');
+        }
+      } finally {
+        if (active) setAdminStudentsLoading(false);
+      }
+    };
+    loadAdminStudents();
+    return () => { active = false; };
+  }, [dailyPracticePage, isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin || dailyPracticePage) return undefined;
+    let active = true;
+    setAdminReportsLoading(true);
+    apiRequest('/api/admin/daily-streak/reports', { cache: 'no-store' })
+      .then((result) => { if (active) setAdminReports(Array.isArray(result.reports) ? result.reports : []); })
+      .catch((loadError) => { if (active) setError(loadError.message || 'Could not load Daily Streak reports.'); })
+      .finally(() => { if (active) setAdminReportsLoading(false); });
+    return () => { active = false; };
+  }, [dailyPracticePage, isAdmin]);
+
+  useEffect(() => {
+    if (isAdmin) return undefined;
+    let active = true;
+    const refreshReports = () => apiRequest('/api/daily-streak/reports', { cache: 'no-store' })
+      .then((result) => { if (active) setStudentReports(Array.isArray(result.reports) ? result.reports : []); })
+      .catch(() => {});
+    refreshReports();
+    window.addEventListener('innovative-science-daily-report-created', refreshReports);
+    window.addEventListener('innovative-science-daily-report-updated', refreshReports);
+    window.addEventListener('innovative-science-daily-report-deleted', refreshReports);
+    return () => {
+      active = false;
+      window.removeEventListener('innovative-science-daily-report-created', refreshReports);
+      window.removeEventListener('innovative-science-daily-report-updated', refreshReports);
+      window.removeEventListener('innovative-science-daily-report-deleted', refreshReports);
+    };
+  }, [isAdmin]);
 
   const load = useCallback(async (showLoader = true) => {
+    if (isAdmin) return;
     if (showLoader) setLoading(true);
     setError("");
 
@@ -152,7 +261,7 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAdmin]);
 
   const openHistory = async () => {
     setShowHistory(true);
@@ -182,21 +291,22 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
   };
 
   useEffect(() => {
+    if (isAdmin) return undefined;
     // Initial data loading intentionally hydrates local UI state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load(!data);
   // The initial cached value determines whether the first request needs a full-page loader.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load]);
+  }, [isAdmin, load]);
 
   useEffect(() => {
-    if (dailyPracticePage) return undefined;
+    if (dailyPracticePage || isAdmin) return undefined;
     let active = true;
     apiRequest("/api/progress/analytics?range=30", { cache: "no-store" })
       .then((result) => { if (active) setAnalyticsPreview(result); })
       .catch(() => {});
     return () => { active = false; };
-  }, [dailyPracticePage]);
+  }, [dailyPracticePage, isAdmin]);
 
   const challenge = data?.challenge;
   const streak = data?.streak || {
@@ -751,6 +861,233 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
     }
   };
 
+  const openDailyReport = (selectedQuestion, existingReport = null) => {
+    setReportQuestion(selectedQuestion || null);
+    setReportEditing(existingReport);
+    setReportReason(existingReport?.reason || "incorrect_question");
+    setReportDetails(existingReport?.details || "");
+    setReportNotice("");
+    setReportModalOpen(true);
+  };
+
+  const submitDailyReport = async (event) => {
+    event.preventDefault();
+    if (!reportReason || reportSubmitting) return;
+    setReportSubmitting(true);
+    setReportNotice("");
+    try {
+      const endpoint = reportEditing
+        ? `/api/daily-streak/reports/${encodeURIComponent(reportEditing._id)}`
+        : "/api/daily-streak/reports";
+      const result = await apiRequest(endpoint, {
+        method: reportEditing ? "PATCH" : "POST",
+        body: JSON.stringify({
+          questionId: reportQuestion?._id,
+          challengeId: challenge?._id,
+          selectedAnswer: reportQuestion?.selectedAnswer,
+          reason: reportReason,
+          details: reportDetails,
+        }),
+      });
+      setStudentReports((current) => reportEditing
+        ? current.map((item) => item._id === reportEditing._id ? { ...item, ...result.report } : item)
+        : [result.report, ...current]);
+      setReportNotice(reportEditing ? "Report updated." : "Report sent to the admin.");
+      window.setTimeout(() => setReportModalOpen(false), 900);
+    } catch (requestError) {
+      setReportNotice(requestError.message || "Could not send the report.");
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
+  const deleteDailyReport = async (reportId) => {
+    if (!window.confirm("Delete this report?")) return;
+    try {
+      await apiRequest(`/api/daily-streak/reports/${encodeURIComponent(reportId)}`, { method: "DELETE" });
+      setStudentReports((current) => current.filter((item) => item._id !== reportId));
+    } catch (requestError) {
+      setReportNotice(requestError.message || "Could not delete the report.");
+    }
+  };
+
+  const correctDailyReport = async (reportId) => {
+    const message = correctionMessage.trim();
+    if (!message) return;
+    setCorrectingReportId(reportId);
+    try {
+      const result = await apiRequest(`/api/admin/daily-streak/reports/${encodeURIComponent(reportId)}/correct`, {
+        method: "PATCH",
+        body: JSON.stringify({ message }),
+      });
+      setAdminReports((current) => current.map((item) => item._id === reportId ? { ...item, ...result.report } : item));
+      setCorrectionMessage("");
+    } catch (requestError) {
+      setError(requestError.message || "Could not correct the report.");
+    } finally {
+      setCorrectingReportId("");
+    }
+  };
+
+  if (isAdmin && !dailyPracticePage) {
+    return (
+      <main className="min-h-screen bg-[linear-gradient(180deg,#f8fafc_0%,#ffffff_55%,#ecfeff_100%)] px-4 py-8 sm:px-6 lg:px-10">
+        <section className="mx-auto max-w-5xl rounded-[2rem] border border-slate-200 bg-white p-5 shadow-xl sm:p-8">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-black uppercase tracking-[0.22em] text-cyan-700">Admin view</p>
+              <h1 className="mt-2 font-serif text-4xl text-slate-950">Daily streak analytics</h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+                Choose a student to view their daily practice performance and analytics.
+              </p>
+            </div>
+            <div className="rounded-2xl bg-cyan-50 px-4 py-3 text-sm font-black text-cyan-800">
+              {adminStudents.length} student{adminStudents.length === 1 ? '' : 's'}
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-2xl border border-rose-100 bg-rose-50/60 p-3">
+            <div className="flex-1">
+              <p className="text-xs font-black uppercase tracking-[0.18em] text-rose-700">Report management</p>
+              <p className="mt-1 text-sm font-semibold text-slate-600">Review student-reported Daily Streak questions and send corrections.</p>
+            </div>
+            <Link to="/daily-streak/admin-reports" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-black text-white transition hover:bg-rose-700">
+              Reports <span className="rounded-full bg-white/20 px-2 py-0.5">{adminReports.filter((report) => report.status === "open").length} open</span>
+            </Link>
+          </div>
+
+          <section id="daily-streak-reports" className="hidden">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.22em] text-rose-600">Dedicated report card</p>
+                <h2 className="mt-1 font-serif text-3xl text-slate-950">Daily Streak question reports</h2>
+                <p className="mt-1 text-sm text-slate-500">Review, correct, and notify students from this card.</p>
+              </div>
+              <span className="w-fit rounded-full bg-rose-50 px-3 py-1.5 text-xs font-black text-rose-700">{adminReports.length} total · {adminReports.filter((report) => report.status === "open").length} open</span>
+            </div>
+            {adminReportsLoading ? <div className="mt-4 rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">Loading reports...</div> : adminReports.length ? (
+              <div className="mt-5 grid gap-4">
+                {adminReports.map((report) => {
+                  const questionData = report.questionId || {};
+                  const topic = questionData.objectiveType?.topic;
+                  const chapter = topic?.chapter;
+                  return <article key={`top-${report._id}`} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-black text-slate-950">{report.user?.name || "Student"}</p><p className="mt-1 text-xs text-slate-500">{report.user?.email || "No email"} · {report.localDate || "Daily Streak"}</p></div><span className={`w-fit rounded-full px-3 py-1 text-[10px] font-black uppercase ${report.status === "resolved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{report.status}</span></div>
+                    <div className="mt-3 grid gap-2 text-sm"><div className="flex flex-wrap gap-2"><span className="rounded-lg bg-cyan-50 px-3 py-1.5 font-bold text-cyan-800">{chapter?.number ? `Chapter ${chapter.number}: ` : "Chapter: "}{chapter?.name || "N/A"}</span><span className="rounded-lg bg-white px-3 py-1.5 font-bold text-slate-600">Topic: {topic?.name || "N/A"}</span><span className="rounded-lg bg-white px-3 py-1.5 font-bold text-rose-700">{dailyStreakReportReasons.find((item) => item.value === report.reason)?.label || report.reason}</span></div><div className="rounded-xl bg-white p-3"><p className="font-black text-slate-900">{questionData.question || "Question unavailable"}</p><p className="mt-2 text-slate-600"><strong>Student message:</strong> {report.details || "No message provided."}</p></div></div>
+                    {report.status === "resolved" ? <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm leading-6 text-emerald-800"><strong>Correction sent:</strong> {report.resolutionMessage}</p> : <div className="mt-3 rounded-xl border border-cyan-100 bg-cyan-50/50 p-3"><textarea rows={2} value={correctingReportId === report._id ? correctionMessage : ""} onChange={(event) => { setCorrectingReportId(report._id); setCorrectionMessage(event.target.value); }} placeholder="Write the correction message for this student..." className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-cyan-400" /><button type="button" onClick={() => correctDailyReport(report._id)} disabled={correctingReportId === report._id && !correctionMessage.trim()} className="mt-2 rounded-lg bg-cyan-700 px-4 py-2 text-xs font-black text-white hover:bg-cyan-800 disabled:opacity-50">Correct report and notify student</button></div>}
+                  </article>;
+                })}
+              </div>
+            ) : <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-500">No Daily Streak reports yet.</div>}
+          </section>
+
+          {adminStudentsLoading ? (
+            <div className="mt-6 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm font-semibold text-slate-500">
+              Loading students...
+            </div>
+          ) : adminStudents.length ? (
+            <div className="mt-6 grid gap-3">
+              {adminStudents.map((student) => (
+                <button
+                  key={student.id}
+                  type="button"
+                  onClick={() => navigate(`/performance/analytics?studentId=${encodeURIComponent(student.id)}`)}
+                  className="flex w-full flex-col gap-4 rounded-3xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-cyan-400 hover:bg-white hover:shadow-md sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-lg font-black text-slate-950">{student.name}</span>
+                    <span className="mt-1 block truncate text-sm text-slate-500">
+                      {student.email || 'No email shared'}{student.className ? ` · ${student.className}` : ''}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2 sm:shrink-0">
+                    <span className="rounded-2xl bg-orange-50 px-4 py-2 text-center">
+                      <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-orange-700">Current streak</span>
+                      <span className="mt-1 block text-xl font-black text-slate-950">{student.currentStreak} days</span>
+                    </span>
+                    <span className="rounded-2xl bg-white px-4 py-2 text-center">
+                      <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-slate-400">Accuracy</span>
+                      <span className="mt-1 block text-xl font-black text-slate-950">{student.averagePercent}%</span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 text-cyan-600" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 rounded-3xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+              No students found.
+            </div>
+          )}
+
+          <div className="hidden">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-rose-600">Question reports</p>
+                <h2 className="mt-1 font-serif text-3xl text-slate-950">Daily Streak reports</h2>
+              </div>
+              <span className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-black text-rose-700">
+                {adminReports.filter((report) => report.status === "open").length} open
+              </span>
+            </div>
+            {adminReportsLoading ? (
+              <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">Loading reports...</p>
+            ) : adminReports.length ? (
+              <div className="mt-4 grid gap-4">
+                {adminReports.map((report) => {
+                  const questionData = report.questionId || {};
+                  const topic = questionData.objectiveType?.topic;
+                  const chapter = topic?.chapter;
+                  const options = Array.isArray(questionData.options) ? questionData.options : [];
+                  return (
+                    <article key={report._id} className="rounded-3xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div>
+                          <p className="text-base font-black text-slate-950">{report.user?.name || "Student"}</p>
+                          <p className="mt-1 text-sm text-slate-500">{report.user?.email || "No email"} · {report.localDate || "Daily Streak"}</p>
+                        </div>
+                        <span className={`w-fit rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${report.status === "resolved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
+                          {report.status || "open"}
+                        </span>
+                      </div>
+                      <div className="mt-4 grid gap-3 text-sm">
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <p className="rounded-xl bg-white px-3 py-2 text-slate-600"><strong>Chapter:</strong> {chapter?.number ? `Chapter ${chapter.number}: ` : ""}{chapter?.name || "N/A"}</p>
+                          <p className="rounded-xl bg-white px-3 py-2 text-slate-600"><strong>Topic:</strong> {topic?.name || "N/A"}</p>
+                          <p className="rounded-xl bg-white px-3 py-2 text-slate-600"><strong>Issue:</strong> {dailyStreakReportReasons.find((item) => item.value === report.reason)?.label || report.reason}</p>
+                        </div>
+                        <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                          <p className="font-black text-slate-900">Question</p>
+                          <p className="mt-2 whitespace-pre-wrap leading-6 text-slate-700">{questionData.question || "Question unavailable."}</p>
+                          {options.length > 0 && <div className="mt-3 grid gap-1.5">{options.map((option, index) => <p key={`${report._id}-${index}`} className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">{String.fromCharCode(65 + index)}. {option}</p>)}</div>}
+                          <p className="mt-3 text-slate-600"><strong>Student note:</strong> {report.details || "No extra message."}</p>
+                        </div>
+                        {report.status === "resolved" ? (
+                          <p className="rounded-2xl bg-emerald-50 px-3 py-3 text-sm leading-6 text-emerald-800"><strong>Message sent:</strong> {report.resolutionMessage}</p>
+                        ) : (
+                          <div className="rounded-2xl border border-cyan-100 bg-cyan-50/50 p-3">
+                            <label className="grid gap-2 text-sm font-bold text-slate-700">
+                              Correction message for the student
+                              <textarea rows={3} value={correctingReportId === report._id ? correctionMessage : ""} onChange={(event) => { setCorrectingReportId(report._id); setCorrectionMessage(event.target.value); }} placeholder="Explain the correction or what was fixed..." className="rounded-xl border border-slate-200 bg-white px-3 py-2 font-normal text-slate-900 outline-none focus:border-cyan-400" />
+                            </label>
+                            <button type="button" onClick={() => correctDailyReport(report._id)} disabled={correctingReportId === report._id && !correctionMessage.trim()} className="mt-3 rounded-xl bg-cyan-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-50">
+                              Correct report and notify student
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">No Daily Streak reports yet.</p>
+            )}
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   if (loading) {
     return (
       <LoadingState
@@ -983,7 +1320,7 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
               )}
             </div>
           </div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <button
               type="button"
               onClick={() =>
@@ -1016,6 +1353,14 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
               </div>
               <Link to="/performance/analytics" className="mt-3 inline-flex items-center gap-1 rounded-full bg-cyan-600 px-3 py-1.5 text-xs font-black text-white shadow-sm">View Detailed Analysis <ArrowRight size={13} /></Link>
             </div>
+            {!isAdmin && (
+              <Link to="/daily-streak/reports" className="daily-practice-choice daily-practice-choice-explore text-left transition hover:-translate-y-0.5">
+                <Flag size={25} className="text-rose-600" />
+                <h3 className="mt-3 text-lg font-black text-slate-950">Question Reports</h3>
+                <p className="mt-1 text-sm text-slate-600">Review your reported questions and admin responses.</p>
+                <span className="mt-3 inline-flex rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-700">{studentReports.length} report{studentReports.length === 1 ? "" : "s"} <ArrowRight size={13} className="ml-1" /></span>
+              </Link>
+            )}
           </div>
         </section>
         {showPracticeQuestions && (
@@ -1039,6 +1384,9 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
             <div className="grid gap-3">
               {(challenge.questions || []).map((item, questionIndex) => {
                 const answered = Boolean(item.submitted);
+                const existingReport = studentReports.find((report) => (
+                  String(report.questionId?._id || report.questionId) === String(item._id)
+                ));
                 const notCounted = [
                   "diagram-based-question",
                   "complete-the-tables",
@@ -1051,12 +1399,19 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
                 const correct = answered && item.isCorrect;
                 const expanded = expandedPracticeQuestion === item._id;
                 return (
-                  <button
+                  <div
+                    role="button"
+                    tabIndex={0}
                     key={item._id}
-                    type="button"
                     onClick={() =>
                       setExpandedPracticeQuestion(expanded ? null : item._id)
                     }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setExpandedPracticeQuestion(expanded ? null : item._id);
+                      }
+                    }}
                     className={`daily-practice-question-card text-left ${notCounted ? "is-not-counted" : answered ? (correct ? "is-correct" : "is-wrong") : "is-pending"}`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -1150,7 +1505,67 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
                         )}
                       </div>
                     )}
-                  </button>
+                    {answered && dailyPracticePage && !["diagram-based-question", "complete-the-tables"].includes(item.type) && (
+                      <div className="mt-3">
+                        {existingReport?.status === "resolved" ? (
+                          <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-3">
+                            <p className="text-sm leading-6 text-emerald-800">
+                              <strong>Admin response:</strong>{" "}
+                              {existingReport.resolutionMessage || "Your report has been reviewed and corrected by the admin."}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openDailyReport(item);
+                              }}
+                              className="mt-3 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-rose-700"
+                            >
+                              <Flag size={15} />
+                              Report again
+                            </button>
+                          </div>
+                        ) : existingReport ? (
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                openDailyReport(item, existingReport);
+                              }}
+                              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-black text-slate-700 transition hover:bg-slate-50"
+                            >
+                              <Edit3 size={15} />
+                              Edit report
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                deleteDailyReport(existingReport._id);
+                              }}
+                              className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-black text-rose-700 transition hover:bg-rose-50"
+                            >
+                              <Trash2 size={15} />
+                              Delete report
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              openDailyReport(item);
+                            }}
+                            className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-black text-rose-700 transition hover:bg-rose-50 sm:w-auto"
+                          >
+                            <Flag size={15} />
+                            Report this question
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -1350,6 +1765,16 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
                   <h2 className="whitespace-pre-wrap break-words text-base font-black leading-snug text-stone-950 sm:text-xl">
                     {question.question || "Choose the correct answer."}
                   </h2>
+
+                  {!['diagram-based-question', 'complete-the-tables'].includes(question.type) && (
+                    <button
+                      type="button"
+                      onClick={() => openDailyReport(question)}
+                      className="mt-3 inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-black text-rose-700 transition hover:bg-rose-100"
+                    >
+                      <Flag size={14} /> Report this question
+                    </button>
+                  )}
 
                   {/* Matching pairs */}
                   {question.pairs?.length > 0 && (
@@ -1763,6 +2188,53 @@ const DailyStreakPage = ({ dailyPracticePage = false }) => {
           unlocked={Number(streak.currentStreak || 0) >= 100}
           onClose={() => setShowStreakCertificate(false)}
         />
+      )}
+      {!isAdmin && (
+        <section className="hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-black uppercase tracking-wider text-rose-700">Your reports</p>
+              <h2 className="mt-1 text-lg font-black text-slate-950">Question reports</h2>
+            </div>
+            <div className="flex items-center gap-2"><span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-black text-rose-700">{studentReports.length} report{studentReports.length === 1 ? "" : "s"}</span><Link to="/daily-streak/reports" className="rounded-xl bg-cyan-700 px-3 py-2 text-xs font-black text-white hover:bg-cyan-800">View all reports</Link></div>
+          </div>
+          {studentReports.length > 0 ? (
+            <div className="hidden">
+              {studentReports.map((report) => {
+                const reportQuestionData = report.questionId || {};
+                return (
+                  <article key={report._id} className="rounded-xl border border-rose-100 bg-white p-3">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm font-black text-slate-900">{reportQuestionData.question || "Question unavailable"}</p>
+                        <p className="mt-1 text-xs font-bold text-rose-700">{dailyStreakReportReasons.find((item) => item.value === report.reason)?.label || report.reason} · {report.localDate || "Daily Streak"}</p>
+                        {report.details && <p className="mt-2 text-sm leading-5 text-slate-600">{report.details}</p>}
+                      </div>
+                      <span className={`w-fit rounded-full px-2.5 py-1 text-[10px] font-black uppercase ${report.status === "resolved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>{report.status}</span>
+                    </div>
+                    {report.resolutionMessage && <p className="mt-3 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold leading-5 text-emerald-800"><strong>Admin response:</strong> {report.resolutionMessage}</p>}
+                    {report.status === "open" && <div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => openDailyReport(reportQuestionData, report)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-50"><Edit3 size={13} /> Edit</button><button type="button" onClick={() => deleteDailyReport(report._id)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-black text-rose-700 hover:bg-rose-50"><Trash2 size={13} /> Delete</button></div>}
+                  </article>
+                );
+              })}
+            </div>
+          ) : <p className="mt-3 text-sm text-slate-500">Reports you submit will appear here.</p>}
+        </section>
+      )}
+      {reportModalOpen && !isAdmin && (
+        <div className="fixed inset-0 z-[1500] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
+          <form onSubmit={submitDailyReport} className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-xs font-black uppercase tracking-wider text-rose-700">Report question</p><h2 className="mt-1 text-2xl font-black text-slate-950">Help us correct this question</h2></div>
+              <button type="button" onClick={() => setReportModalOpen(false)} className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600" aria-label="Close report"><X size={16} /></button>
+            </div>
+            {reportQuestion && <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4"><div className="flex flex-wrap gap-2 text-xs font-black text-cyan-800"><span className="rounded-lg bg-cyan-100 px-2.5 py-1">Chapter {reportQuestion.chapterNumber || reportQuestion.objectiveType?.topic?.chapter?.number || "N/A"}</span><span className="rounded-lg bg-white px-2.5 py-1 text-slate-600">{reportQuestion.topicName || reportQuestion.objectiveType?.topic?.name || "Topic unavailable"}</span></div><p className="mt-3 whitespace-pre-wrap text-sm font-bold leading-6 text-slate-800">{reportQuestion.question || "Question unavailable"}</p>{Array.isArray(reportQuestion.options) && reportQuestion.options.length > 0 && <div className="mt-3 grid gap-1.5">{reportQuestion.options.map((option, index) => <p key={`${reportQuestion._id}-${index}`} className={`rounded-lg px-3 py-2 text-sm ${String(reportQuestion.selectedAnswer) === String(index) ? "bg-orange-100 font-black text-orange-800" : "bg-white text-slate-600"}`}>{String.fromCharCode(65 + index)}. {option}{String(reportQuestion.selectedAnswer) === String(index) ? " · Your answer" : ""}</p>)}</div>}</div>}
+            <div className="mt-4 grid gap-2"><p className="text-sm font-black text-slate-700">What is wrong?</p><div className="grid gap-2 sm:grid-cols-2">{dailyStreakReportReasons.map((reason) => <button key={reason.value} type="button" onClick={() => setReportReason(reason.value)} className={`rounded-xl border px-3 py-2.5 text-left text-sm font-bold transition ${reportReason === reason.value ? "border-rose-400 bg-rose-50 text-rose-700" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>{reason.label}</button>)}</div></div>
+            <label className="mt-4 grid gap-2 text-sm font-bold text-slate-700">Message<textarea value={reportDetails} onChange={(event) => setReportDetails(event.target.value)} rows={4} maxLength={1000} placeholder="Explain what should be corrected..." className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-normal text-slate-900 outline-none focus:border-rose-400" /></label>
+            {reportNotice && <p className="mt-3 rounded-xl bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">{reportNotice}</p>}
+            <div className="mt-5 flex gap-2"><button type="button" onClick={() => setReportModalOpen(false)} className="h-11 flex-1 rounded-xl border border-slate-200 font-bold text-slate-700">Cancel</button><button type="submit" disabled={reportSubmitting} className="h-11 flex-1 rounded-xl bg-rose-600 font-black text-white hover:bg-rose-700 disabled:opacity-50">{reportSubmitting ? "Submitting..." : reportEditing ? "Update report" : "Submit report"}</button></div>
+          </form>
+        </div>
       )}
       {previewPracticeImage && <div className="fixed inset-0 z-[1300] flex flex-col bg-slate-950/90 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Image preview"><div className="flex items-center justify-end gap-2"><button type="button" onClick={downloadPracticeImage} disabled={downloadingPracticeImage} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-3 text-xs font-black text-white shadow-lg hover:bg-emerald-700 disabled:opacity-60"><Download size={15} /> {downloadingPracticeImage ? 'Downloading...' : 'Download'}</button><button type="button" onClick={() => setPreviewPracticeImage(null)} className="grid h-9 w-9 place-items-center rounded-full bg-red-600 text-xl font-black text-white shadow-lg hover:bg-red-700" aria-label="Close image preview"><X size={18} /></button></div><div className="flex min-h-0 flex-1 items-center justify-center py-3"><img src={previewPracticeImage.src} alt={previewPracticeImage.label} className="max-h-full max-w-full object-contain" /></div></div>}
     </main>
@@ -2323,6 +2795,19 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
                   </p>
                 </button>
 
+                {question.submitted && dailyPracticePage && !["diagram-based-question", "complete-the-tables"].includes(question.type) && (
+                  <div className="border-t border-slate-100 px-4 pb-3 pt-3">
+                    <button
+                      type="button"
+                      onClick={() => openDailyReport(question)}
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white px-4 py-2.5 text-sm font-black text-rose-700 transition hover:bg-rose-50 sm:w-auto"
+                    >
+                      <Flag size={15} />
+                      Report this question
+                    </button>
+                  </div>
+                )}
+
                 {expandedQuestion === questionIndex && (
                   <div className="border-t border-slate-100 px-4 pb-4 pt-4">
                     {question.imageUrl && (
@@ -2452,6 +2937,7 @@ const Completed = ({ challenge, streak, celebrate = false }) => {
                           </p>
                         </div>
                       )}
+
                   </div>
                 )}
               </div>

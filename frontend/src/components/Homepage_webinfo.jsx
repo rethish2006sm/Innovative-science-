@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -206,55 +206,13 @@ const computeChameleonVars = (progress) => {
     "--cham-glow-soft": rgba("glow", 0.16),
     "--cham-accent-soft": rgba("accent", 0.11),
     "--cham-hue": `${lerp(c.hue, n.hue, t).toFixed(1)}deg`,
-    "--scroll-p": clamped.toFixed(4),
-    "--scroll-deg": `${(clamped * 160).toFixed(1)}deg`,
-    "--scroll-drift": `${(clamped * 28).toFixed(1)}px`,
   };
 };
 
-// Fast, blur-free IntersectionObserver hook that triggers early on mobile
-const useSmoothReveal = () => {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-
-    if (!("IntersectionObserver" in window)) {
-      setVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.unobserve(node);
-        }
-      },
-      { threshold: 0.01, rootMargin: "0px 0px 80px 0px" },
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  return [ref, visible];
-};
-
-// Pure GPU transform + opacity reveal (zero blur, zero late loading)
-const SmoothReveal = ({ children, delay = 0, className = "" }) => {
-  const [ref, visible] = useSmoothReveal();
-
+// Keep content in the normal document flow without scroll-triggered reveals.
+const SmoothReveal = ({ children, className = "" }) => {
   return (
-    <div
-      ref={ref}
-      style={{ transitionDelay: visible ? `${delay}ms` : "0ms" }}
-      className={`transform-gpu transition-[transform,opacity] duration-400 ease-out ${
-        visible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-      } ${className}`}
-    >
+    <div className={className}>
       {children}
     </div>
   );
@@ -340,21 +298,19 @@ const ChameleonSanctuary = () => {
         }}
       />
 
-      {/* Outer Scroll-Driven Orbital Ring */}
+      {/* Outer orbital ring */}
       <div
-        className="absolute h-52 w-52 rounded-full border border-dashed will-change-transform sm:h-60 sm:w-60"
+        className="absolute h-52 w-52 rounded-full border border-dashed sm:h-60 sm:w-60"
         style={{
           borderColor: "var(--cham-border)",
-          transform: "rotate(var(--scroll-deg, 0deg))",
         }}
       />
 
-      {/* Counter-Rotating Fine Hairline Ring */}
+      {/* Fine hairline ring */}
       <div
-        className="absolute h-44 w-44 rounded-full border will-change-transform sm:h-52 sm:w-52"
+        className="absolute h-44 w-44 rounded-full border sm:h-52 sm:w-52"
         style={{
           borderColor: "var(--cham-accent-soft)",
-          transform: "rotate(calc(var(--scroll-deg, 0deg) * -0.75))",
         }}
       />
 
@@ -362,8 +318,7 @@ const ChameleonSanctuary = () => {
       <div
         className="relative flex h-40 w-40 items-center justify-center rounded-[38px] border border-white/20 bg-black p-4 shadow-[0_22px_50px_-15px_rgba(13,148,136,0.26)] transition-transform duration-300 ease-out sm:h-48 sm:w-48 sm:rounded-[44px]"
         style={{
-          transform:
-            "rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translate3d(0, calc(var(--scroll-p, 0) * -8px), 0)",
+          transform: "rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))",
         }}
       >
         {/* Specular Glare */}
@@ -448,67 +403,6 @@ const SectionTitle = ({ label, title, description, align = "left" }) => (
 
 const HomepageWebinfo = () => {
   const [openFaq, setOpenFaq] = useState(0);
-  const mainRef = useRef(null);
-  const progressBarRef = useRef(null);
-
-  // On-demand 120fps Spring-Damped Chameleon Scroll Engine (sleeps when idle)
-  useEffect(() => {
-    let targetProgress = 0;
-    let currentProgress = 0;
-    let rafId = null;
-
-    const applyVars = (p) => {
-      const vars = computeChameleonVars(p);
-      const mainEl = mainRef.current;
-      if (mainEl) {
-        Object.entries(vars).forEach(([key, val]) => {
-          mainEl.style.setProperty(key, val);
-        });
-      }
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${p})`;
-      }
-    };
-
-    const tick = () => {
-      const diff = targetProgress - currentProgress;
-      if (Math.abs(diff) < 0.0005) {
-        currentProgress = targetProgress;
-        applyVars(currentProgress);
-        rafId = null;
-        return;
-      }
-      currentProgress += diff * 0.14;
-      applyVars(currentProgress);
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    const updateTarget = () => {
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      targetProgress =
-        docHeight > 0
-          ? Math.min(1, Math.max(0, window.scrollY / docHeight))
-          : 0;
-
-      if (!rafId) {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    updateTarget();
-    currentProgress = targetProgress;
-    applyVars(currentProgress);
-
-    window.addEventListener("scroll", updateTarget, { passive: true });
-    window.addEventListener("resize", updateTarget, { passive: true });
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", updateTarget);
-      window.removeEventListener("resize", updateTarget);
-    };
-  }, []);
 
   const toggleFaq = (index) => {
     setOpenFaq((prev) => (prev === index ? null : index));
@@ -565,21 +459,7 @@ const HomepageWebinfo = () => {
         }
       `}</style>
 
-      {/* Top Razor-Thin Luminous Chameleon Scroll Thread */}
-      <div className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[3px] bg-slate-200/40">
-        <div
-          ref={progressBarRef}
-          className="h-full w-full origin-left will-change-transform"
-          style={{
-            transform: "scaleX(0)",
-            background:
-              "linear-gradient(90deg, #84cc16 0%, #10b981 45%, #0d9488 75%, #06b6d4 100%)",
-          }}
-        />
-      </div>
-
       <main
-        ref={mainRef}
         className="mt-8 space-y-6 overflow-hidden pb-6 text-slate-800 sm:mt-10 sm:space-y-9"
         style={computeChameleonVars(0)}
       >
@@ -696,23 +576,20 @@ const HomepageWebinfo = () => {
             className="relative overflow-hidden rounded-[28px] border bg-white px-5 py-8 shadow-[0_22px_65px_-38px_rgba(15,23,42,0.22)] transition-colors duration-300 sm:rounded-[34px] sm:px-10 sm:py-12"
             style={{ borderColor: "var(--cham-border)" }}
           >
-            {/* Scroll-Drifting Radial Mesh Orbs (zero blur filter) */}
+            {/* Soft radial mesh orbs */}
             <div
-              className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full will-change-transform"
+              className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full"
               style={{
                 background:
                   "radial-gradient(circle, var(--cham-glow-soft) 0%, transparent 70%)",
-                transform: "translate3d(0, var(--scroll-drift, 0px), 0)",
               }}
             />
 
             <div
-              className="pointer-events-none absolute -bottom-28 -left-24 h-96 w-96 rounded-full will-change-transform"
+              className="pointer-events-none absolute -bottom-28 -left-24 h-96 w-96 rounded-full"
               style={{
                 background:
                   "radial-gradient(circle, var(--cham-accent-soft) 0%, transparent 70%)",
-                transform:
-                  "translate3d(0, calc(var(--scroll-drift, 0px) * -1), 0)",
               }}
             />
 

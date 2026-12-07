@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ThumbsUp, X } from 'lucide-react'
 import { apiRequest } from '../api'
@@ -28,7 +28,6 @@ const StudentMessagePopup = () => {
   const auth = getStoredAuth()
   const shouldLoad = Boolean(auth?.token) && !auth?.user?.isAdmin
   const reduceMotion = useReducedMotion()
-  const closeButtonRef = useRef(null)
   const [messages, setMessages] = useState([])
   const [temporaryHiddenIds, setTemporaryHiddenIds] = useState([])
   const [reacting, setReacting] = useState(false)
@@ -112,12 +111,13 @@ const StudentMessagePopup = () => {
   useEffect(() => {
     if (!activeMessage) return undefined
 
+    setReacted(false)
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') dismissCurrentMessage()
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    closeButtonRef.current?.focus()
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
@@ -139,8 +139,9 @@ const StudentMessagePopup = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0.01 : 0.2 }}
+              transition={{ duration: reduceMotion ? 0.01 : 0.42, ease: 'easeOut' }}
               className="pointer-events-auto fixed inset-0 bg-slate-950/45 backdrop-blur-[3px]"
+              onClick={dismissCurrentMessage}
               aria-hidden="true"
             />
 
@@ -148,9 +149,10 @@ const StudentMessagePopup = () => {
               key={activeMessage.id}
               initial={{ opacity: 0, y: reduceMotion ? 0 : 18 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
-              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-auto fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto rounded-2xl border border-orange-100 bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,0.2)] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[min(24rem,calc(100vw-2.5rem))]"
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
+              transition={reduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: 'easeOut' }}
+            className="pointer-events-auto fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 right-3 origin-bottom-right max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto rounded-2xl border border-orange-100 bg-white p-4 shadow-[0_14px_40px_rgba(15,23,42,0.2)] sm:bottom-5 sm:left-auto sm:right-5 sm:w-[min(24rem,calc(100vw-2.5rem))]"
+              onClick={(event) => event.stopPropagation()}
               role="status"
               aria-labelledby="student-message-title"
             >
@@ -166,15 +168,17 @@ const StudentMessagePopup = () => {
                   {(activeMessage.type === '100_DAY_REWARD_CLAIMED' || activeMessage.subject === '100-day reward claimed') && <a href="/daily-streak" onClick={openRewardMessageLink} className="mt-2 inline-flex font-bold text-cyan-700 underline underline-offset-2">Open and download your reward letter</a>}
                 </div>
 
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={dismissCurrentMessage}
-                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-500 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-700 active:scale-95"
-                  aria-label="Close announcement"
-                >
-                  <X className="h-4 w-4" strokeWidth={2} />
-                </button>
+                {reacted && (
+                  <button
+                    type="button"
+                    onClick={dismissCurrentMessage}
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-300 text-slate-600 transition hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700"
+                    aria-label="Close announcement"
+                  >
+                    <X className="h-5 w-5" strokeWidth={2} />
+                  </button>
+                )}
+
               </div>
 
               <div className="mt-3 text-right">
@@ -182,7 +186,7 @@ const StudentMessagePopup = () => {
                   type="button"
                   onClick={reactToCurrentMessage}
                   disabled={reacting || reacted}
-                  className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-[0_8px_18px_rgba(249,115,22,0.22)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(249,115,22,0.3)] active:translate-y-0 disabled:cursor-wait disabled:opacity-100"
+                  className="ml-auto grid h-9 w-9 animate-bounce place-items-center rounded-full bg-gradient-to-r from-orange-500 to-pink-500 text-white shadow-[0_8px_18px_rgba(249,115,22,0.22)] transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(249,115,22,0.3)] active:translate-y-0 disabled:animate-none disabled:cursor-wait disabled:opacity-100"
                   aria-label="React to announcement and hide it permanently"
                   title="React"
                 >

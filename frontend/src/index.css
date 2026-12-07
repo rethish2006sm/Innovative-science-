@@ -505,6 +505,13 @@ body { padding-bottom: 0; }
   background-color: rgba(5, 10, 20, .98) !important;
 }
 
+.navbar-shell.navbar-shell-alert {
+  background: linear-gradient(105deg, #991b1b 0%, #e11d48 48%, #b91c1c 100%) !important;
+  background-color: #dc2626 !important;
+  border-bottom-color: rgba(254, 202, 202, .8) !important;
+  box-shadow: 0 10px 34px rgba(220, 38, 38, .48) !important;
+}
+
 .mobile-battle-pill {
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;

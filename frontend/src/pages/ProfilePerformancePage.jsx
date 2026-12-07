@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Clock3,
-  Flame,
   Target,
   TrendingUp,
   XCircle,
@@ -673,7 +672,7 @@ const ProfilePerformancePage = () => {
 
   const navigate = useNavigate();
 
-  const [range, setRange] = useState("30");
+  const [range, setRange] = useState("all");
   const [data, setData] = useState(null);
   const [studentData, setStudentData] = useState(null);
 
@@ -772,7 +771,6 @@ const ProfilePerformancePage = () => {
 
   const speed = data?.speedAnalysis || {};
   const consistency = data?.consistency || {};
-  const dailyStats = data?.dailyChallengeStats || {};
 
   const correct = number(current.correct);
   const wrong = number(current.wrong);
@@ -899,17 +897,6 @@ const ProfilePerformancePage = () => {
       });
     }
 
-    if (
-      number(consistency.currentStreak) >= 3 &&
-      items.length < 3
-    ) {
-      items.push({
-        type: "success",
-        title: "Consistency maintained",
-        message: `You have maintained a ${number(consistency.currentStreak)}-day streak. Regular practice helps build a reliable learning routine.`,
-      });
-    }
-
     if (!items.length) {
       items.push({
         type: "info",
@@ -929,7 +916,6 @@ const ProfilePerformancePage = () => {
     speed,
     correct,
     wrong,
-    consistency.currentStreak,
   ]);
 
   // ====================================================
@@ -1224,12 +1210,6 @@ const ProfilePerformancePage = () => {
               }
             />
 
-            <Stat
-              icon={Flame}
-              label="Current Streak"
-              value={number(consistency.currentStreak)}
-              detail={`Longest ${number(consistency.longestStreak)} days`}
-            />
           </div>
         </section>
 
@@ -1344,7 +1324,7 @@ const ProfilePerformancePage = () => {
             ANSWER DISTRIBUTION AND CHAPTERS
         ============================================ */}
 
-        <div className="grid gap-5 lg:grid-cols-[.8fr_1.2fr]">
+        <div className="grid gap-5 lg:grid-cols-[minmax(300px,.85fr)_minmax(0,1.15fr)]">
           <Card>
             <Heading
               icon={CheckCircle2}
@@ -1439,59 +1419,10 @@ const ProfilePerformancePage = () => {
         </Card>
 
         {/* ============================================
-            STREAK AND SMART INSIGHTS
+            SMART INSIGHTS
         ============================================ */}
 
-        <div className="grid gap-5 lg:grid-cols-[.85fr_1.15fr]">
-          <Card>
-            <Heading
-              icon={Flame}
-              title="Daily Streak Performance"
-              description="Your daily challenge consistency."
-            />
-
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <Mini
-                icon={Flame}
-                label="Current Streak"
-                value={`${number(consistency.currentStreak)} days`}
-              />
-
-              <Mini
-                icon={Trophy}
-                label="Longest Streak"
-                value={`${number(consistency.longestStreak)} days`}
-              />
-
-              <Mini
-                icon={CheckCircle2}
-                label="Challenges"
-                value={number(dailyStats.completed)}
-              />
-
-              <Mini
-                icon={Target}
-                label="Challenge Accuracy"
-                value={percent(dailyStats.accuracy)}
-              />
-            </div>
-
-            <div className="mt-4 rounded-xl bg-[#fffaf6] p-4">
-              <div className="flex items-center gap-2">
-                <Flame size={16} className="text-[#ff7417]" />
-                <p className="text-xs font-black text-[#171717]">
-                  Consistency matters
-                </p>
-              </div>
-
-              <p className="mt-2 text-xs leading-relaxed text-[#777d87]">
-                Regular practice builds a stronger learning routine.
-                Try to complete your daily challenge consistently.
-              </p>
-            </div>
-          </Card>
-
-          <Card>
+        <Card>
             <Heading
               icon={Award}
               title="Smart Learning Insights"
@@ -1550,7 +1481,6 @@ const ProfilePerformancePage = () => {
               })}
             </div>
           </Card>
-        </div>
 
         {/* ============================================
             PERSONAL RECORDS AND HISTORY
