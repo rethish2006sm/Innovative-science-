@@ -5,9 +5,11 @@ import { useNavigate } from 'react-router-dom'
 import { apiRequest, assetUrl } from '../api'
 import { getStoredAuth, updateStoredUser } from '../authStorage'
 import BattleNavbar from '../components/BattleNavbar'
+import { useAuth } from '../context/AuthContext'
 
 const BattleProfilePage = () => {
   const navigate = useNavigate()
+  const { completeProfile } = useAuth()
   const savedUser = getStoredAuth()?.user || {}
   const [gameId, setGameId] = useState(savedUser.gameId || '')
   const [battleImage, setBattleImage] = useState(null)
@@ -95,19 +97,13 @@ const BattleProfilePage = () => {
     if (availability === 'taken') { setError('That Game ID is already taken. Try another one.'); return }
     setLoading(true)
     try {
-      // Save through the Battle Mode endpoint. Firebase profile sync can race
-      // with this page and may send a stale profile, which made valid IDs
-      // appear to save without actually being assigned.
-      const profileResult = await apiRequest('/api/auth/battle-profile', {
-        method: 'PATCH',
-        body: JSON.stringify({ gameId: normalizedGameId }),
-      })
+      const profileResult = await completeProfile({ gameId: normalizedGameId })
       if (battleImage) {
         const imageData = new FormData()
         imageData.append('battleProfileImage', battleImage)
         const imageResult = await apiRequest('/api/auth/battle-profile-image', { method: 'POST', body: imageData })
         if (imageResult?.user) updateStoredUser(imageResult.user)
-      } else if (profileResult?.user) updateStoredUser(profileResult.user)
+      } else if (profileResult) updateStoredUser(profileResult)
       navigate(new URLSearchParams(window.location.search).get('returnTo') || '/battle-mode', { replace: true })
     } catch (submitError) { setError(submitError.message || 'Could not save your Battle GameID.') } finally { setLoading(false) }
   }

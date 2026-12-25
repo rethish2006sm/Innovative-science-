@@ -23,7 +23,6 @@ const AdminClassMaterialsPage = lazy(() => import('./pages/AdminClassMaterialsPa
 const AdminAnalysisPage = lazy(() => import('./pages/AdminAnalysisPage'))
 const AdminFeedbackPage = lazy(() => import('./pages/AdminFeedbackPage'))
 const AdminQuestionListPage = lazy(() => import('./pages/AdminQuestionListPage'))
-const AdminQuestionAnalysisPage = lazy(() => import('./pages/AdminQuestionAnalysisPage'))
 const AddTheoryQuestion = lazy(() => import('./pages/AddTheoryQuestion'))
 const Classpage = lazy(() => import('./pages/Classpage'))
 const Feedbackpage = lazy(() => import('./pages/Feedbackpage'))
@@ -319,9 +318,9 @@ const getSeoFromPathname = (pathname) => {
     }
   }
 
-  if (normalizedPath === '/questions' || normalizedPath === '/admin' || normalizedPath === '/dashboard' || normalizedPath === '/admin/analysis' || normalizedPath === '/admin/questions' || normalizedPath === '/admin/question-analysis' || normalizedPath === '/admin/class-materials' || normalizedPath === '/admin/feedback') {
+  if (normalizedPath === '/questions' || normalizedPath === '/admin' || normalizedPath === '/dashboard' || normalizedPath === '/admin/analysis' || normalizedPath === '/admin/questions' || normalizedPath === '/admin/class-materials' || normalizedPath === '/admin/feedback') {
     return {
-      title: normalizedPath === '/questions' ? 'Question Bank' : normalizedPath === '/admin/analysis' ? 'Student Analysis | Admin' : normalizedPath === '/admin/questions' ? 'Question List | Admin' : normalizedPath === '/admin/question-analysis' ? 'Question Analysis | Admin' : normalizedPath === '/admin/class-materials' ? 'Study Materials | Admin' : normalizedPath === '/admin/feedback' ? 'Feedback Library | Admin' : 'Admin Dashboard',
+      title: normalizedPath === '/questions' ? 'Question Bank' : normalizedPath === '/admin/analysis' ? 'Student Analysis | Admin' : normalizedPath === '/admin/questions' ? 'Question List | Admin' : normalizedPath === '/admin/class-materials' ? 'Study Materials | Admin' : normalizedPath === '/admin/feedback' ? 'Feedback Library | Admin' : 'Admin Dashboard',
       description: normalizedPath === '/questions' || normalizedPath === '/admin/questions' ? 'Browse and review science questions.' : normalizedPath === '/admin/feedback' ? 'Review and filter student feedback.' : 'Review student activity, brain cells, daily streaks, and performance.',
       noindex: true,
     }
@@ -979,7 +978,6 @@ const AppLayout = () => {
           <Route path="/admin/class-materials" element={<AdminClassMaterialsPage />} />
           <Route path="/admin/analysis" element={<AdminAnalysisPage />} />
           <Route path="/admin/questions" element={<AdminQuestionListPage />} />
-          <Route path="/admin/question-analysis" element={<AdminQuestionAnalysisPage />} />
           <Route path="/questions" element={<AdminQuestionListPage />} />
           <Route path="/chapters/:chapterNumber/theory-questions" element={<AddTheoryQuestion />} />
           <Route path="/chapters/:chapterNumber/topics/:topicId/theory-questions" element={<AddTheoryQuestion />} />

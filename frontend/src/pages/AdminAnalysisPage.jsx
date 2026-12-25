@@ -113,7 +113,6 @@ const AdminAnalysisPage = () => {
             </div>
             <div className="flex flex-wrap gap-2">
               <Link to="/admin/questions" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-cyan-200 bg-cyan-50 px-4 text-sm font-bold text-cyan-700 transition hover:bg-cyan-100"><BookOpen className="h-4 w-4" /> Question list</Link>
-              <Link to="/admin/question-analysis" className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-violet-200 bg-violet-50 px-4 text-sm font-bold text-violet-700 transition hover:bg-violet-100"><BookOpen className="h-4 w-4" /> Question Analysis</Link>
               <button type="button" onClick={loadAnalysis} disabled={loading} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl bg-slate-950 px-4 text-sm font-bold text-white transition hover:bg-black disabled:opacity-60">
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
