@@ -612,6 +612,7 @@ const Navbar = () => {
     '/dashboard',
     '/admin/analysis',
     '/admin/questions',
+    '/admin/question-analysis',
   ].includes(location.pathname);
 
   const classButtonPath = auth?.user?.classId
